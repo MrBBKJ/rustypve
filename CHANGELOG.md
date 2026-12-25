@@ -2,7 +2,7 @@
 
 Numery wersji według [SemVer](https://semver.org/lang/pl/).
 
-## 0.1.0 (niewydane)
+## 0.1.0 (2026-12-25)
 
 Pierwsze wydanie.
 
