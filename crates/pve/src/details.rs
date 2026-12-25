@@ -572,7 +572,7 @@ fn result(message: String) -> TaskState {
 
 fn unknown() -> TaskState {
     TaskState::Failed {
-        message: "nieznany stan".into(),
+        message: i18n::tr!("nieznany stan", "unknown state"),
     }
 }
 

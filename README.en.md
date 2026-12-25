@@ -20,7 +20,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-ef8535" alt="GPL-3.0 license"></a>
 </p>
 
-RustyPVE shows machines from many independent Proxmox VE servers and clusters in one window. It is written in Rust ([Tauri 2](https://tauri.app)) and [Svelte 5](https://svelte.dev). It talks to your servers directly over the API, with no server of its own and nothing to install on Proxmox. **The interface is in Polish only.**
+RustyPVE shows machines from many independent Proxmox VE servers and clusters in one window. It is written in Rust ([Tauri 2](https://tauri.app)) and [Svelte 5](https://svelte.dev). It talks to your servers directly over the API, with no server of its own and nothing to install on Proxmox. The interface is in English and Polish; switch it on the About page.
 
 **You need an API token** from your Proxmox VE server. The app never asks for your Proxmox password.
 

@@ -9,7 +9,7 @@ use tokio::sync::watch;
 use tokio::time::{Instant, sleep_until, timeout};
 use vnc_rs::{Rect, VncEncoding, VncError, VncEvent, X11Event};
 
-use super::{LOST, STUCK, connect, failure};
+use super::{STUCK, connect, failure, lost};
 use crate::Error;
 
 /// Najwięcej, ile dostaje interfejs.
@@ -70,7 +70,7 @@ async fn run(
         VncEncoding::DesktopSizePseudo,
         VncEncoding::ExtendedDesktopSizePseudo,
     ];
-    let lost = || Error::Failed(LOST.into());
+    let lost = || Error::Failed(lost().into());
     // O pierwszy cały obraz biblioteka prosi sama.
     let (client, size) = connect(proxy, &encodings).await?;
     let mut screen = Small::new(size);

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { onMount } from 'svelte';
   import { rdpInfo, rdpOpen, rdpSave, type MachineRef, type RdpInfo } from './api.ts';
   import Dialog from './Dialog.svelte';
@@ -58,7 +59,7 @@
   function save() {
     void run(async () => {
       const saved = await rdpSave(...args());
-      if (saved) notify(`Zapisano plik .rdp: ${name}`, 'ok');
+      if (saved) notify(t('Zapisano plik .rdp: {name}', { name }), 'ok');
       return saved;
     });
   }
@@ -69,7 +70,7 @@
 <Dialog title="RDP: {name}" narrow {busy} {onclose}>
   <form onsubmit={open}>
     <label class="f">
-      <span>Host</span>
+      <span>{t('Host')}</span>
       <!-- svelte-ignore a11y_autofocus -->
       <input
         class="inp"
@@ -86,18 +87,18 @@
       {#each info?.hosts ?? [] as h (h)}<option value={h}></option>{/each}
     </datalist>
     <label class="f">
-      <span>Użytkownik</span>
+      <span>{t('Użytkownik')}</span>
       <input class="inp" bind:value={user} spellcheck="false" autocapitalize="off" />
     </label>
-    {#if info && !info.client}<p class="note bad">Brak klienta RDP</p>{/if}
-    {#if info && info.host && !info.portOpen}<p class="note hot">Port 3389 zamknięty</p>{/if}
+    {#if info && !info.client}<p class="note bad">{t('Brak klienta RDP')}</p>{/if}
+    {#if info && info.host && !info.portOpen}<p class="note hot">{t('Port 3389 zamknięty')}</p>{/if}
     {#if error}<p class="err" role="alert">{error}</p>{/if}
     <div class="ft">
-      <button type="button" class="btn" disabled={busy} onclick={onclose}>Anuluj</button>
+      <button type="button" class="btn" disabled={busy} onclick={onclose}>{t('Anuluj')}</button>
       <button type="button" class="btn" disabled={busy || !host.trim()} onclick={save}>
-        Zapisz plik .rdp
+        {t('Zapisz plik .rdp')}
       </button>
-      <button class="btn y" disabled={busy || !info?.client}>Połącz</button>
+      <button class="btn y" disabled={busy || !info?.client}>{t('Połącz')}</button>
     </div>
   </form>
 </Dialog>

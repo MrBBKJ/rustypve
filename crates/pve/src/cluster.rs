@@ -159,13 +159,20 @@ fn migration(
             "unavailable-storages",
         ));
         let reason = if !storages.is_empty() {
-            format!("Brak magazynu {}", storages.join(", "))
+            i18n::tr!(
+                "Brak magazynu {}",
+                "Missing storage {}",
+                storages.join(", ")
+            )
         } else if given("unavailable-resources") {
-            "Brak zmapowanych urządzeń".into()
+            i18n::tr!("Brak zmapowanych urządzeń", "Missing mapped devices")
         } else if given("blocking-ha-resources") {
-            "Blokują reguły HA".into()
+            i18n::tr!("Blokują reguły HA", "Blocked by HA rules")
         } else if keys(why).any(|(key, _)| given(key)) {
-            "Niedostępny dla tej maszyny".into()
+            i18n::tr!(
+                "Niedostępny dla tej maszyny",
+                "Unavailable for this machine"
+            )
         } else {
             continue;
         };

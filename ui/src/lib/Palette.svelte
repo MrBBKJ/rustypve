@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import Empty from './Empty.svelte';
   import Dialog from './Dialog.svelte';
   import { actionName, hasConsole, key, osLabel, powerItems, words } from './state.ts';
@@ -32,30 +33,30 @@
     for (const m of Object.values(app.machines)) {
       const k = key(m.serverId, m.vmid);
       const info = `${osLabel(m)}, ${names.get(m.serverId)}`;
-      add('Otwórz', m.name, info, () => openMachine(k), `open ${k}`);
+      add(t('Otwórz'), m.name, info, () => openMachine(k), `open ${k}`);
       if (q) {
         for (const a of powerItems(m).filter((a) => able(m, a))) {
           add(actionName[a], m.name, info, () => ask(a, [m]), `${a} ${k}`);
         }
       }
-      if (q && hasConsole(m)) add('Konsola', m.name, info, () => openConsole(m), `console ${k}`);
+      if (q && hasConsole(m)) add(t('Konsola'), m.name, info, () => openConsole(m), `console ${k}`);
       if (q && m.kind === 'qemu' && !m.template) {
-        const verb = m.screen ? 'Ukryj ekran' : 'Pokazuj ekran';
+        const verb = m.screen ? t('Ukryj ekran') : t('Pokazuj ekran');
         add(verb, m.name, info, () => setScreen(m), `screen ${k}`);
       }
     }
     const views: [View, string][] = [
-      ['vms', 'Maszyny'],
-      ['store', 'Magazyny'],
-      ['img', 'Obrazy'],
-      ['net', 'Sieć'],
-      ['copy', 'Kopie'],
-      ['task', 'Zadania'],
+      ['vms', t('Maszyny')],
+      ['store', t('Magazyny')],
+      ['img', t('Obrazy')],
+      ['net', t('Sieć')],
+      ['copy', t('Kopie')],
+      ['task', t('Zadania')],
     ];
-    for (const [view, name] of views) add('Przejdź', name, '', () => show(view));
-    add('Nowa', 'maszyna', '', () => (ui.newMachine = {}));
-    add('Dodaj', 'serwer', '', onadd);
-    add('Zmień', 'motyw', '', toggleTheme);
+    for (const [view, name] of views) add(t('Przejdź'), name, '', () => show(view));
+    add(t('Nowa'), t('maszyna'), '', () => (ui.newMachine = {}));
+    add(t('Dodaj'), t('serwer'), '', onadd);
+    add(t('Zmień'), t('motyw'), '', toggleTheme);
     return out.filter((h) => !q || words(q, h.text)).slice(0, 8);
   });
   const active = $derived(Math.min(at, Math.max(0, hits.length - 1)));
@@ -77,7 +78,7 @@
   }
 </script>
 
-<Dialog title="Szukaj" bare {onclose}>
+<Dialog title={t('Szukaj')} bare {onclose}>
   <!-- svelte-ignore a11y_autofocus -->
   <input
     class="inp pq"
@@ -87,14 +88,14 @@
     autofocus
     autocomplete="off"
     spellcheck="false"
-    placeholder="Szukaj"
+    placeholder={t('Szukaj')}
     role="combobox"
-    aria-label="Szukaj"
+    aria-label={t('Szukaj')}
     aria-expanded="true"
     aria-controls={listId}
     aria-activedescendant={hits[active] ? `${listId}-${active}` : undefined}
   />
-  <div id={listId} role="listbox" aria-label="Wyniki">
+  <div id={listId} role="listbox" aria-label={t('Wyniki')}>
     {#each hits as h, i (h.id)}
       <button
         id="{listId}-{i}"
@@ -107,7 +108,7 @@
         <b>{h.verb}</b><span>{h.name}</span><small>{h.info}</small>
       </button>
     {:else}
-      <Empty icon="find" text="Nic nie pasuje" />
+      <Empty icon="find" text={t('Nic nie pasuje')} />
     {/each}
   </div>
 </Dialog>

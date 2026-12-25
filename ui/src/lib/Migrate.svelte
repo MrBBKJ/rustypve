@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { onMount } from 'svelte';
   import { migrateOptions, type MachineRef, type MigrateOptions } from './api.ts';
   import Dialog from './Dialog.svelte';
@@ -38,13 +39,13 @@
 </script>
 
 {#if machine}
-  <Dialog title="Migruj {machine.name}" narrow {onclose}>
+  <Dialog title={t('Migruj {name}', { name: machine.name })} narrow {onclose}>
     <form onsubmit={submit}>
       {#if error || data?.reason}
         <p class="err" role="alert">{error || data?.reason}</p>
       {:else if data}
         <fieldset class="f picks">
-          <legend>Węzeł</legend>
+          <legend>{t('Węzeł')}</legend>
           {#each data.nodes as n (n.node)}
             <label>
               <input type="radio" name="node" value={n.node} bind:group={node} disabled={!!n.reason} />
@@ -54,12 +55,12 @@
           {/each}
         </fieldset>
       {:else}
-        <p class="note" role="status"><span class="led w"></span>Wczytywanie…</p>
+        <p class="note" role="status"><span class="led w"></span>{t('Wczytywanie…')}</p>
       {/if}
       <div class="ft">
-        <button type="button" class="btn" onclick={onclose}>Anuluj</button>
+        <button type="button" class="btn" onclick={onclose}>{t('Anuluj')}</button>
         {#if !data?.reason && !error}
-          <button class="btn y" disabled={!node || !manageable(machine, 'migrate')}>Dalej</button>
+          <button class="btn y" disabled={!node || !manageable(machine, 'migrate')}>{t('Dalej')}</button>
         {/if}
       </div>
     </form>

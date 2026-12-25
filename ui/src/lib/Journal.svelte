@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import Icon from './Icon.svelte';
   import { untrack } from 'svelte';
   import { serverLog, type CmdError } from './api.ts';
@@ -54,24 +55,24 @@
 </script>
 
 <div class="tools">
-  <input class="inp filter" bind:value={query} placeholder="Filtruj" aria-label="Filtruj" />
+  <input class="inp filter" bind:value={query} placeholder={t('Filtruj')} aria-label={t('Filtruj')} />
   <button class="btn sm" aria-pressed={paused} onclick={() => (paused = !paused)}>
-    <Icon name={paused ? 'play' : 'pause'} size={16} />{paused ? 'Wznów' : 'Pauza'}
+    <Icon name={paused ? 'play' : 'pause'} size={16} />{paused ? t('Wznów') : t('Pauza')}
   </button>
   {#if loading && !paused}
-    <span class="note" role="status"><span class="led w"></span>Wczytywanie…</span>
+    <span class="note" role="status"><span class="led w"></span>{t('Wczytywanie…')}</span>
   {/if}
 </div>
 {#if forbidden}
   <div class="tools" role="alert">
-    <span class="note bad">Brak uprawnienia Sys.Syslog</span>
-    <button class="btn sm" onclick={() => (forbidden = false)}>Spróbuj ponownie</button>
+    <span class="note bad">{t('Brak uprawnienia Sys.Syslog')}</span>
+    <button class="btn sm" onclick={() => (forbidden = false)}>{t('Spróbuj ponownie')}</button>
   </div>
 {:else if error}
   <p class="err" role="alert">{error}</p>
 {/if}
 {#if lines.length || (!loading && !forbidden && !error)}
-  <LogBox of={shown} label="Dziennik węzła">
-    {shown.length ? shown.join('\n') : 'Brak wpisów'}
+  <LogBox of={shown} label={t('Dziennik węzła')}>
+    {shown.length ? shown.join('\n') : t('Brak wpisów')}
   </LogBox>
 {/if}

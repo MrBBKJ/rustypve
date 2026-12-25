@@ -2,6 +2,10 @@
 
 Numery wersji według [SemVer](https://semver.org/lang/pl/).
 
+## 0.1.1 (2026-12-25)
+
+- Interfejs i komunikaty po angielsku, przełącznik języka w „O programie”. Bez wyboru język bierze się z systemu.
+
 ## 0.1.0 (2026-12-25)
 
 Pierwsze wydanie.

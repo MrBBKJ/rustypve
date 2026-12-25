@@ -11,7 +11,7 @@ pub enum Error {
     BadPassword,
     /// Plik o tej nazwie już jest na magazynie; nic nie wysłano.
     Exists,
-    /// Brak połączenia lub przekroczony czas; opis po polsku.
+    /// Brak połączenia lub przekroczony czas; opis w języku programu.
     Unreachable(String),
     /// Serwer pokazał inny certyfikat niż przypięty. Nic poza TLS nie zostało wysłane.
     CertChanged {
@@ -40,25 +40,55 @@ pub enum Error {
 
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Error::BadAddress => f.write_str("Nieprawidłowy adres serwera"),
-            Error::BadToken => f.write_str("Token musi mieć postać użytkownik@realm!nazwa=sekret"),
-            Error::BadPassword => f.write_str("Hasło musi mieć od 5 do 128 znaków"),
-            Error::Exists => f.write_str("Plik o tej nazwie już istnieje"),
-            Error::Unreachable(why) => write!(f, "Brak połączenia: {why}"),
-            Error::CertChanged { .. } => f.write_str("Certyfikat serwera się zmienił"),
-            Error::Unauthorized => f.write_str("Proxmox odrzucił token"),
-            Error::Forbidden => f.write_str("Brak uprawnień"),
-            Error::Http { status, message } if message.is_empty() => {
-                write!(f, "Błąd Proxmoxa {status}")
+        let text = match self {
+            Error::BadAddress => i18n::tr!("Nieprawidłowy adres serwera", "Invalid server address"),
+            Error::BadToken => i18n::tr!(
+                "Token musi mieć postać użytkownik@realm!nazwa=sekret",
+                "The token must have the form user@realm!name=secret"
+            ),
+            Error::BadPassword => i18n::tr!(
+                "Hasło musi mieć od 5 do 128 znaków",
+                "The password must be 5 to 128 characters long"
+            ),
+            Error::Exists => i18n::tr!(
+                "Plik o tej nazwie już istnieje",
+                "A file with this name already exists"
+            ),
+            Error::Unreachable(why) => i18n::tr!("Brak połączenia: {why}", "No connection: {why}"),
+            Error::CertChanged { .. } => i18n::tr!(
+                "Certyfikat serwera się zmienił",
+                "Server certificate has changed"
+            ),
+            Error::Unauthorized => {
+                i18n::tr!("Proxmox odrzucił token", "Proxmox rejected the token")
             }
-            Error::Http { status, message } => write!(f, "Błąd Proxmoxa {status}: {message}"),
-            Error::BadResponse => f.write_str("To nie jest odpowiedź Proxmoxa"),
-            Error::Conflict => f.write_str("Konfiguracja zmieniła się w Proxmoxie"),
-            Error::Occupied => f.write_str("Brak napędu CD, a ide2 jest zajęte"),
-            Error::TooLarge => f.write_str("Zmiany sieci są zbyt duże, by je pokazać"),
-            Error::NotImplemented => f.write_str("Niezaimplementowane"),
-        }
+            Error::Forbidden => i18n::tr!("Brak uprawnień", "Permission denied"),
+            Error::Http { status, message } if message.is_empty() => {
+                i18n::tr!("Błąd Proxmoxa {status}", "Proxmox error {status}")
+            }
+            Error::Http { status, message } => i18n::tr!(
+                "Błąd Proxmoxa {status}: {message}",
+                "Proxmox error {status}: {message}"
+            ),
+            Error::BadResponse => i18n::tr!(
+                "To nie jest odpowiedź Proxmoxa",
+                "This is not a Proxmox response"
+            ),
+            Error::Conflict => i18n::tr!(
+                "Konfiguracja zmieniła się w Proxmoxie",
+                "The configuration changed in Proxmox"
+            ),
+            Error::Occupied => i18n::tr!(
+                "Brak napędu CD, a ide2 jest zajęte",
+                "No CD drive and ide2 is in use"
+            ),
+            Error::TooLarge => i18n::tr!(
+                "Zmiany sieci są zbyt duże, by je pokazać",
+                "The network changes are too large to show"
+            ),
+            Error::NotImplemented => i18n::tr!("Niezaimplementowane", "Not implemented"),
+        };
+        f.write_str(&text)
     }
 }
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { entering, slider } from './motion.svelte.ts';
   import Icon from './Icon.svelte';
   import Empty from './Empty.svelte';
@@ -8,7 +9,7 @@
 
   const kinds: [ImageKind, string][] = [
     ['iso', 'ISO'],
-    ['vztmpl', 'Szablony LXC'],
+    ['vztmpl', t('Szablony LXC')],
   ];
 
   let lists = $state.raw<Record<string, Images>>({});
@@ -44,7 +45,7 @@
         const { id } = all[i];
         if (r.status === 'rejected') return [{ id, text: `${name}: ${message(r.reason)}` }];
         return r.value.unread.length
-          ? [{ id, text: `${name}, nieodczytane: ${r.value.unread.join(', ')}` }]
+          ? [{ id, text: t('{name}, nieodczytane: {list}', { name, list: r.value.unread.join(', ') }) }]
           : [];
       });
       loading = false;
@@ -84,8 +85,8 @@
 
 <div class="page">
   <div class="head">
-    <h1>Obrazy</h1>
-    <div class="seg" role="group" aria-label="Rodzaj obrazów" {@attach slider}>
+    <h1>{t('Obrazy')}</h1>
+    <div class="seg" role="group" aria-label={t('Rodzaj obrazów')} {@attach slider}>
       {#each kinds as [id, label] (id)}
         <button aria-pressed={ui.imageKind === id} onclick={() => (ui.imageKind = id)}>
           {label}
@@ -94,35 +95,35 @@
     </div>
     <span class="sp"></span>
     <button class="btn" onclick={() => (ui.imageAdd = 'upload')}>
-      <Icon name="upload" size={18} />{ui.imageKind === 'iso' ? 'Wgraj ISO' : 'Wgraj szablon'}
+      <Icon name="upload" size={18} />{ui.imageKind === 'iso' ? t('Wgraj ISO') : t('Wgraj szablon')}
     </button>
     {#if ui.imageKind === 'iso'}
       <button class="btn" onclick={() => (ui.imageAdd = 'url')}>
-        <Icon name="download" size={18} />Pobierz z adresu
+        <Icon name="download" size={18} />{t('Pobierz z adresu')}
       </button>
     {:else}
       <button class="btn" onclick={() => (ui.imageAdd = 'catalog')}>
-        <Icon name="download" size={18} />Pobierz z katalogu
+        <Icon name="download" size={18} />{t('Pobierz z katalogu')}
       </button>
     {/if}
   </div>
 
   <div {@attach entering(() => (ui.imageKind === 'iso' ? 0 : 1))}>
   {#if sending.length}
-    <ul class="ups" aria-label="Wgrywanie">
+    <ul class="ups" aria-label={t('Wgrywanie')}>
       {#each sending as u (u.id)}
         <li>
           <b>{u.name}</b>
           <span>{names.get(u.serverId)}, {u.storage}</span>
-          <progress max={u.total || 1} value={u.sent} aria-label="Wgrywanie {u.name}"></progress>
-          <span>{size(u.sent)} z {size(u.total)}</span>
+          <progress max={u.total || 1} value={u.sent} aria-label={t('Wgrywanie {name}', { name: u.name })}></progress>
+          <span>{t('{used} z {total}', { used: size(u.sent), total: size(u.total) })}</span>
           <button
             class="txt"
-            aria-label="Anuluj wgrywanie {u.name}"
+            aria-label={t('Anuluj wgrywanie {name}', { name: u.name })}
             disabled={cancelling[u.id]}
             onclick={() => cancel(u.id)}
           >
-            Anuluj
+            {t('Anuluj')}
           </button>
         </li>
       {/each}
@@ -136,8 +137,8 @@
       <table>
         <thead>
           <tr>
-            <th>Nazwa</th><th>Serwer</th><th>Magazyn</th><th>Rozmiar</th><th class="wide">Data</th>
-            <th><span class="sr">Akcje</span></th>
+            <th>{t('Nazwa')}</th><th>{t('Serwer')}</th><th>{t('Magazyn')}</th><th>{t('Rozmiar')}</th><th class="wide">{t('Data')}</th>
+            <th><span class="sr">{t('Akcje')}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -146,7 +147,7 @@
             <tr class={{ stale: offline }}>
               <td><b>{image.name}</b></td>
               <td>{server.name}</td>
-              <td>{image.storage}<small>{storage?.shared ? 'Współdzielony' : image.node}</small></td>
+              <td>{image.storage}<small>{storage?.shared ? t('Współdzielony') : image.node}</small></td>
               <td>{size(image.size)}</td>
               <td class="wide">{image.time === null ? '–' : time(image.time * 1000).slice(0, 10)}</td>
               <td>
@@ -156,16 +157,16 @@
                   onclick={() =>
                     (ui.newMachine = { serverId: server.id, node: image.node, volid: image.volid })}
                 >
-                  {image.kind === 'iso' ? 'Nowa maszyna' : 'Nowy kontener'}
+                  {image.kind === 'iso' ? t('Nowa maszyna') : t('Nowy kontener')}
                 </button>
                 <button
                   class="txt"
-                  aria-label="Usuń {image.name}"
+                  aria-label={t('Usuń {name}', { name: image.name })}
                   disabled={offline || !!storage?.lack.remove}
                   onclick={() =>
                     (ui.imageDelete = { serverId: server.id, node: image.node, volid: image.volid })}
                 >
-                  Usuń
+                  {t('Usuń')}
                 </button>
                 {#if lack || storage?.lack.remove}
                   <small class="err">
@@ -179,9 +180,9 @@
       </table>
     </div>
   {:else if loading}
-    <p class="note" role="status"><span class="led w"></span>Wczytywanie…</p>
+    <p class="note" role="status"><span class="led w"></span>{t('Wczytywanie…')}</p>
   {:else if !problems.length}
-    <Empty icon="cd" text="Brak obrazów" />
+    <Empty icon="cd" text={t('Brak obrazów')} />
   {/if}
   </div>
 </div>

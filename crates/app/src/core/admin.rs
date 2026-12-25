@@ -47,7 +47,10 @@ impl Core {
 
     pub fn bridge_add(self: &Arc<Self>, server_id: &str, node: &str, bridge: NewBridge) -> Res<()> {
         if !pve::valid_bridge(&bridge) {
-            return Err(invalid("Nieprawidłowe dane mostka"));
+            return Err(invalid(i18n::pick(
+                "Nieprawidłowe dane mostka",
+                "Invalid bridge data",
+            )));
         }
         let turn = self.network_turn(server_id, node);
         let _turn = lock(&turn);
@@ -58,7 +61,10 @@ impl Core {
         let name = &bridge.name;
         self.log_server(
             server_id,
-            &format!("Mostek {name} ({node}): dodano do oczekujących"),
+            &i18n::tr!(
+                "Mostek {name} ({node}): dodano do oczekujących",
+                "Bridge {name} ({node}): added to pending changes"
+            ),
         );
         Ok(())
     }
@@ -74,7 +80,10 @@ impl Core {
             return Err(forbidden(&[NETWORK_RIGHT]));
         }
         let Some(changes) = Core::pending_changes(&target, node)? else {
-            return Err(invalid("Nie ma oczekujących zmian"));
+            return Err(invalid(i18n::pick(
+                "Nie ma oczekujących zmian",
+                "No pending changes",
+            )));
         };
         let mut state = lock(&self.state);
         let server = &state.servers[state.index(server_id)?];
@@ -151,7 +160,13 @@ impl Core {
         let outcome = target.client.network_apply(node);
         let generation = target.generation;
         let upid = self.changed(server_id, generation, node, None, &[NETWORK_RIGHT], outcome)?;
-        self.log_server(server_id, &format!("Zastosowanie sieci {node}: wysłano"));
+        self.log_server(
+            server_id,
+            &i18n::tr!(
+                "Zastosowanie sieci {node}: wysłano",
+                "Applying network on {node}: sent"
+            ),
+        );
         Ok(upid)
     }
 
@@ -162,7 +177,13 @@ impl Core {
         let outcome = target.client.network_revert(node).map(|()| None);
         let generation = target.generation;
         self.changed(server_id, generation, node, None, &[NETWORK_RIGHT], outcome)?;
-        self.log_server(server_id, &format!("Cofnięcie zmian sieci {node}: wysłano"));
+        self.log_server(
+            server_id,
+            &i18n::tr!(
+                "Cofnięcie zmian sieci {node}: wysłano",
+                "Reverting network changes on {node}: sent"
+            ),
+        );
         Ok(())
     }
 
@@ -207,7 +228,10 @@ impl Core {
 
     pub fn job_create(self: &Arc<Self>, server_id: &str, job: BackupJobInput) -> Res<()> {
         if !pve::valid_job(&job) {
-            return Err(invalid("Nieprawidłowe dane zadania"));
+            return Err(invalid(i18n::pick(
+                "Nieprawidłowe dane zadania",
+                "Invalid job data",
+            )));
         }
         let target = self.schedule_target(server_id)?;
         let outcome = target.client.job_create(&job);
@@ -215,7 +239,10 @@ impl Core {
         let storage = &job.storage;
         self.log_server(
             server_id,
-            &format!("Nowe zadanie kopii na {storage}: wysłano"),
+            &i18n::tr!(
+                "Nowe zadanie kopii na {storage}: wysłano",
+                "New backup job on {storage}: sent"
+            ),
         );
         Ok(())
     }
@@ -228,7 +255,10 @@ impl Core {
         seen_keep_last: Option<u32>,
     ) -> Res<()> {
         if !pve::valid_job_changes(&changes) {
-            return Err(invalid("Nieprawidłowe dane zadania"));
+            return Err(invalid(i18n::pick(
+                "Nieprawidłowe dane zadania",
+                "Invalid job data",
+            )));
         }
         let target = self.schedule_target(server_id)?;
         // Tylko id z listy trafia do ścieżki; przy okazji magazyn zadania.
@@ -237,17 +267,20 @@ impl Core {
             .into_iter()
             .find(|job| job.id == id)
             .ok_or_else(|| CmdError::NotFound {
-                message: "Nie ma takiego zadania".into(),
+                message: i18n::tr!("Nie ma takiego zadania", "No such job"),
             })?;
         // Okno potwierdzało retencję, której już nie ma.
         if job.keep_last != seen_keep_last {
             return Err(CmdError::Conflict {
-                message: "Zadanie zmieniło się".into(),
+                message: i18n::tr!("Zadanie zmieniło się", "The job has changed"),
             });
         }
         // Zapis `keep-last` skasowałby pozostałe reguły, a z nimi kopie.
         if changes.keep_last.is_some() && job.retention.is_some() && job.keep_last.is_none() {
-            return Err(invalid("Zadanie ma złożoną retencję"));
+            return Err(invalid(i18n::pick(
+                "Zadanie ma złożoną retencję",
+                "The job has a complex retention policy",
+            )));
         }
         let mut storages: Vec<&str> = job.storage.as_deref().into_iter().collect();
         if let Some(new) = changes.storage.as_deref()
@@ -257,7 +290,13 @@ impl Core {
         }
         let outcome = target.client.job_update(id, &changes);
         self.job_changed(server_id, target.generation, &storages, outcome)?;
-        self.log_server(server_id, &format!("Zmiana zadania kopii {id}: wysłano"));
+        self.log_server(
+            server_id,
+            &i18n::tr!(
+                "Zmiana zadania kopii {id}: wysłano",
+                "Editing backup job {id}: sent"
+            ),
+        );
         Ok(())
     }
 

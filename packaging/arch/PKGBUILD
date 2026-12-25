@@ -1,7 +1,7 @@
 # Paczka dla Arch Linuksa z gotowej paczki .deb wydania.
 # Gotowy plik z wpisaną sumą powstaje razem z wydaniem; budowanie: makepkg -si
 pkgname=rustypve-bin
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 _repo=MrBBKJ/rustypve
 pkgdesc="Aplikacja okienkowa do serwerów Proxmox VE"

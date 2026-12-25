@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import type { Machine } from './api.ts';
   import Icon from './Icon.svelte';
   import { key } from './state.ts';
@@ -13,7 +14,7 @@
   <button
     class="dot"
     data-menu={id}
-    aria-label="Więcej: {machine.name}"
+    aria-label={t('Więcej: {name}', { name: machine.name })}
     aria-haspopup="menu"
     aria-expanded={ui.menu?.key === id}
     onclick={(e) => (ui.menu = ui.menu?.key === id ? null : { key: id, button: e.currentTarget })}

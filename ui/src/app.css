@@ -1368,6 +1368,10 @@ dialog {
   gap: 18px;
   margin: 6px 0 24px;
 }
+.about .seg {
+  width: max-content;
+  margin-bottom: 16px;
+}
 .about h1 {
   font-size: 34px;
 }

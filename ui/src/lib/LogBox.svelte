@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import type { Snippet } from 'svelte';
 
   let { of, label, children }: { of: unknown; label: string; children: Snippet } = $props();
@@ -35,7 +36,7 @@
         toEnd();
       }}
     >
-      Na koniec
+      {t('Na koniec')}
     </button>
   {/if}
 </div>

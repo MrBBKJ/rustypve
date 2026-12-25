@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { onMount } from 'svelte';
   import { imageDelete, imageDeletePrepare, type ImageConfirmation } from './api.ts';
   import Dialog from './Dialog.svelte';
@@ -29,13 +30,13 @@
     const { serverId } = request;
     const { id, image } = data;
     onclose();
-    void trackJob('Usunięcie obrazu', image.name, serverId, () =>
+    void trackJob(t('Usunięcie obrazu'), image.name, serverId, () =>
       imageDelete(serverId, image.node, image.volid, id),
     );
   }
 </script>
 
-<Dialog title="Usunąć obraz?" narrow {onclose}>
+<Dialog title={t('Usunąć obraz?')} narrow {onclose}>
   {#if data}
     <ul class="targets">
       <li>
@@ -44,22 +45,22 @@
       </li>
     </ul>
     {#if data.users.length}
-      <p class="lbl">W napędzie</p>
+      <p class="lbl">{t('W napędzie')}</p>
       <ul class="targets">
         {#each data.users as m (m.vmid)}
           <li><b>{m.name}</b><small>VM {m.vmid}, {m.node}</small></li>
         {/each}
       </ul>
     {/if}
-    {#if data.incomplete}<p class="err">Lista maszyn może być niepełna</p>{/if}
+    {#if data.incomplete}<p class="err">{t('Lista maszyn może być niepełna')}</p>{/if}
   {:else if error}
     <p class="err" role="alert">{error}</p>
   {:else}
-    <p class="note" role="status"><span class="led w"></span>Wczytywanie…</p>
+    <p class="note" role="status"><span class="led w"></span>{t('Wczytywanie…')}</p>
   {/if}
   <div class="ft">
     <!-- svelte-ignore a11y_autofocus -->
-    <button class="btn" autofocus onclick={onclose}>Anuluj</button>
-    <button class="btn d" disabled={!data} onclick={yes}>Usuń</button>
+    <button class="btn" autofocus onclick={onclose}>{t('Anuluj')}</button>
+    <button class="btn d" disabled={!data} onclick={yes}>{t('Usuń')}</button>
   </div>
 </Dialog>

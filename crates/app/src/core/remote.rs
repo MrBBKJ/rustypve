@@ -93,7 +93,7 @@ fn gone() -> CmdError {
 
 pub(super) fn size(size: Size) -> Res<Size> {
     if size.cols == 0 || size.rows == 0 || size.cols > 1000 || size.rows > 1000 {
-        return Err(invalid("Nieprawidłowy rozmiar"));
+        return Err(invalid(i18n::pick("Nieprawidłowy rozmiar", "Invalid size")));
     }
     Ok(size)
 }
@@ -141,7 +141,7 @@ impl Server {
             SshTarget::Node { node, .. } => {
                 if !self.nodes.iter().any(|n| n.name == *node) {
                     return Err(CmdError::NotFound {
-                        message: "Nie ma takiego węzła".into(),
+                        message: i18n::tr!("Nie ma takiego węzła", "No such node"),
                     });
                 }
                 let token = self.client.as_ref().map(|c| c.token().expose());
@@ -208,7 +208,7 @@ fn usable(settings: &SshSettings) -> Res<()> {
     check_host(&settings.host)?;
     rdp::check_user(&settings.user)?;
     if settings.port == 0 {
-        return Err(invalid("Nieprawidłowy port"));
+        return Err(invalid(i18n::pick("Nieprawidłowy port", "Invalid port")));
     }
     Ok(())
 }
@@ -426,7 +426,10 @@ impl Core {
             let generation = server.generation;
             if let SshRun::Update { confirm } = run {
                 let SshTarget::Node { node, .. } = &target else {
-                    return Err(invalid("Aktualizacja tylko serwera"));
+                    return Err(invalid(i18n::pick(
+                        "Aktualizacja tylko serwera",
+                        "Updates are for servers only",
+                    )));
                 };
                 let asked = Asked::Update {
                     server_id: server_id.into(),
@@ -440,7 +443,7 @@ impl Core {
             let mut sessions = lock(&self.sessions);
             if sessions.len() >= MAX_SESSIONS {
                 return Err(CmdError::Busy {
-                    message: "Zbyt wiele sesji".into(),
+                    message: i18n::tr!("Zbyt wiele sesji", "Too many sessions"),
                 });
             }
             sessions.insert(
@@ -569,7 +572,11 @@ impl Core {
         };
         if !self.secrets.fits(&value) {
             sink(Output::Data(
-                "\r\nKlucz za duży dla pęku kluczy, nie zapisano\r\n".into(),
+                i18n::pick(
+                    "\r\nKlucz za duży dla pęku kluczy, nie zapisano\r\n",
+                    "\r\nKey too large for the keyring, not saved\r\n",
+                )
+                .into(),
             ));
             return;
         }
@@ -587,7 +594,10 @@ impl Core {
             self.log(
                 LogLevel::Warn,
                 None,
-                "Pęk kluczy niedostępny, dane logowania tylko w pamięci",
+                i18n::pick(
+                    "Pęk kluczy niedostępny, dane logowania tylko w pamięci",
+                    "Keyring unavailable, credentials kept in memory only",
+                ),
             );
             // Stary wpis został w pęku: dalej czeka na usunięcie.
             if queued {
@@ -751,7 +761,7 @@ impl Core {
             .any(|s| s.update && s.server_id == server_id)
         {
             return Err(CmdError::Busy {
-                message: "Trwa aktualizacja".into(),
+                message: i18n::tr!("Trwa aktualizacja", "Update in progress"),
             });
         }
         Ok(())
@@ -876,7 +886,11 @@ impl Core {
             return Ok(false);
         };
         std::fs::write(path, text).map_err(|e| CmdError::Storage {
-            message: format!("Nie można zapisać pliku: {}", e.kind()),
+            message: i18n::tr!(
+                "Nie można zapisać pliku: {}",
+                "Cannot save the file: {}",
+                e.kind()
+            ),
         })?;
         self.remember_rdp(server_id, vmid, &host, user);
         Ok(true)

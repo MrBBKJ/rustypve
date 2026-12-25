@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { slider } from './motion.svelte.ts';
   import Icon from './Icon.svelte';
   import type { LogEntry } from './api.ts';
@@ -7,9 +8,9 @@
   import { applicationLog, notify } from './store.svelte.ts';
 
   const levels: [LogEntry['level'], string][] = [
-    ['info', 'Wszystkie'],
-    ['warn', 'Ostrzeżenia i błędy'],
-    ['error', 'Błędy'],
+    ['info', t('Wszystkie')],
+    ['warn', t('Ostrzeżenia i błędy')],
+    ['error', t('Błędy')],
   ];
 
   let level = $state<LogEntry['level']>('info');
@@ -18,25 +19,25 @@
   async function copy() {
     try {
       await navigator.clipboard.writeText(logText(shown));
-      notify('Skopiowano', 'ok');
+      notify(t('Skopiowano'), 'ok');
     } catch {
-      notify('Nie udało się skopiować', 'bad');
+      notify(t('Nie udało się skopiować'), 'bad');
     }
   }
 </script>
 
 <div class="tools">
-  <div class="seg" role="group" aria-label="Poziom" {@attach slider}>
+  <div class="seg" role="group" aria-label={t('Poziom')} {@attach slider}>
     {#each levels as [id, label] (id)}
       <button aria-pressed={level === id} onclick={() => (level = id)}>{label}</button>
     {/each}
   </div>
   <button class="btn sm" disabled={!shown.length} onclick={copy}>
-    <Icon name="copy" size={16} />Kopiuj
+    <Icon name="copy" size={16} />{t('Kopiuj')}
   </button>
 </div>
 {#if applicationLog.error}<p class="err" role="alert">{applicationLog.error}</p>{/if}
-<LogBox of={shown} label="Log aplikacji">
+<LogBox of={shown} label={t('Log aplikacji')}>
   {#each shown as e (e.seq)}
     <div class="le">
       <time>{stamp(e.time)}</time>
@@ -47,6 +48,6 @@
       <span class="msg">{e.message}</span>
     </div>
   {:else}
-    Brak wpisów
+    {t('Brak wpisów')}
   {/each}
 </LogBox>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import Empty from './Empty.svelte';
   import Journal from './Journal.svelte';
   import { app, ui } from './store.svelte.ts';
@@ -21,12 +22,12 @@
 </script>
 
 {#if !app.servers.length}
-  <Empty icon="server" text="Brak serwerów" />
+  <Empty icon="server" text={t('Brak serwerów')} />
 {:else}
   <div class="tools">
     <select
       class="inp"
-      aria-label="Serwer"
+      aria-label={t('Serwer')}
       value={serverId}
       onchange={(e) => {
         ui.logServer = e.currentTarget.value;
@@ -39,7 +40,7 @@
     {#if node}
       <select
         class="inp"
-        aria-label="Węzeł"
+        aria-label={t('Węzeł')}
         value={node}
         onchange={(e) => (ui.logNode = e.currentTarget.value)}
       >
@@ -53,6 +54,6 @@
       <Journal {serverId} {node} />
     {/key}
   {:else}
-    <Empty icon="server" text="Brak węzłów" />
+    <Empty icon="server" text={t('Brak węzłów')} />
   {/if}
 {/if}

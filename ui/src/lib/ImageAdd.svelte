@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { untrack } from 'svelte';
   import {
     imageFromUrl,
@@ -17,7 +18,7 @@
 
   let { mode, onclose }: { mode: 'upload' | 'url' | 'catalog'; onclose: () => void } = $props();
 
-  const titles = { upload: 'Wgraj plik', url: 'Pobierz z adresu', catalog: 'Katalog szablonów' };
+  const titles = { upload: t('Wgraj plik'), url: t('Pobierz z adresu'), catalog: t('Katalog szablonów') };
   const algorithms: Checksum['algorithm'][] = [
     'sha256',
     'sha512',
@@ -129,7 +130,7 @@
     const id = serverId;
     const { node: at, storage } = target;
     onclose();
-    void trackJob('Pobieranie', template, id, () => templateDownload(id, at, storage, template));
+    void trackJob(t('Pobieranie'), template, id, () => templateDownload(id, at, storage, template));
   }
 
   async function submit(e: SubmitEvent) {
@@ -143,7 +144,7 @@
         const upload = await imageUpload(id, at, storage, kind);
         if (upload) uploadStarted({ ...upload, serverId: id, node: at, storage });
       } catch (err) {
-        notify(`Wgrywanie: ${message(err)}`, 'bad');
+        notify(`${t('Wgrywanie')}: ${message(err)}`, 'bad');
       }
     } else if (mode === 'url') {
       if (!validUrl || !filename.trim()) return;
@@ -151,7 +152,7 @@
       const name = filename.trim();
       const checksum = sum.trim() ? { algorithm, value: sum.trim() } : null;
       onclose();
-      void trackJob('Pobieranie', name, id, () =>
+      void trackJob(t('Pobieranie'), name, id, () =>
         imageFromUrl(id, at, storage, from, name, checksum),
       );
     }
@@ -162,7 +163,7 @@
   <form onsubmit={submit}>
     {#if app.servers.length > 1}
       <label class="f">
-        <span>Serwer</span>
+        <span>{t('Serwer')}</span>
         <select
           class="inp"
           value={serverId}
@@ -179,14 +180,14 @@
     {/if}
     {#if mode === 'catalog' && nodes.length > 1}
       <label class="f">
-        <span>Węzeł</span>
+        <span>{t('Węzeł')}</span>
         <select class="inp" value={node} onchange={(e) => (chosenNode = e.currentTarget.value)}>
           {#each nodes as n (n.name)}<option disabled={!n.online}>{n.name}</option>{/each}
         </select>
       </label>
     {/if}
     <label class="f">
-      <span>Magazyn</span>
+      <span>{t('Magazyn')}</span>
       <select class="inp" value={targetId} onchange={(e) => (chosenTarget = e.currentTarget.value)}>
         {#each targets as t, i (ids[i])}
           <option value={ids[i]}>{t.storage}{t.shared ? '' : ` (${t.node})`}</option>
@@ -196,7 +197,7 @@
 
     {#if mode === 'url'}
       <label class="f">
-        <span>Adres</span>
+        <span>{t('Adres')}</span>
         <!-- svelte-ignore a11y_autofocus -->
         <input
           class="inp"
@@ -213,7 +214,7 @@
         />
       </label>
       <label class="f">
-        <span>Nazwa pliku{#if info !== null}<output>{size(info)}</output>{/if}</span>
+        <span>{t('Nazwa pliku')}{#if info !== null}<output>{size(info)}</output>{/if}</span>
         <input
           class="inp"
           bind:value={filename}
@@ -224,18 +225,18 @@
       </label>
       <div class="two">
         <label class="f">
-          <span>Algorytm</span>
+          <span>{t('Algorytm')}</span>
           <select class="inp" bind:value={algorithm}>
             {#each algorithms as a (a)}<option>{a}</option>{/each}
           </select>
         </label>
         <label class="f">
-          <span>Suma kontrolna</span>
+          <span>{t('Suma kontrolna')}</span>
           <input class="inp" bind:value={sum} autocomplete="off" spellcheck="false" />
         </label>
       </div>
     {:else if mode === 'catalog'}
-      <input class="inp" bind:value={query} placeholder="Filtruj" aria-label="Filtruj" />
+      <input class="inp" bind:value={query} placeholder={t('Filtruj')} aria-label={t('Filtruj')} />
       {#if offers}
         <ul class="targets scroll">
           {#each shown as o (o.template)}
@@ -245,34 +246,34 @@
                 type="button"
                 class="txt"
                 disabled={!usable}
-                aria-label="Pobierz {o.template}"
+                aria-label={t('Pobierz {name}', { name: o.template })}
                 onclick={() => download(o.template)}
               >
-                Pobierz
+                {t('Pobierz')}
               </button>
             </li>
           {:else}
-            <li>Brak szablonów</li>
+            <li>{t('Brak szablonów')}</li>
           {/each}
         </ul>
       {:else if !catalogError && usable && node}
-        <p class="note" role="status"><span class="led w"></span>Wczytywanie…</p>
+        <p class="note" role="status"><span class="led w"></span>{t('Wczytywanie…')}</p>
       {/if}
     {/if}
 
     {#if error}<p class="err" role="alert">{error}</p>{/if}
     {#if catalogError}<p class="err" role="alert">{catalogError}</p>{/if}
-    {#if !usable}<p class="err">Serwer nie odpowiada</p>{/if}
+    {#if !usable}<p class="err">{t('Serwer nie odpowiada')}</p>{/if}
     {#if current && !targets.length}
-      <p class="err">{missing.length ? `Brak uprawnienia: ${missing.join(', ')}` : 'Brak magazynu'}</p>
+      <p class="err">{missing.length ? t('Brak uprawnienia: {names}', { names: missing.join(', ') }) : t('Brak magazynu')}</p>
     {/if}
 
     <div class="ft">
-      <button type="button" class="btn" onclick={onclose}>Anuluj</button>
+      <button type="button" class="btn" onclick={onclose}>{t('Anuluj')}</button>
       {#if mode === 'upload'}
-        <button class="btn y" disabled={!target || !usable}>Wybierz plik</button>
+        <button class="btn y" disabled={!target || !usable}>{t('Wybierz plik')}</button>
       {:else if mode === 'url'}
-        <button class="btn y" disabled={!target || !usable || !validUrl || !filename.trim()}>Pobierz</button>
+        <button class="btn y" disabled={!target || !usable || !validUrl || !filename.trim()}>{t('Pobierz')}</button>
       {/if}
     </div>
   </form>

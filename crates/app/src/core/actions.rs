@@ -82,13 +82,13 @@ pub(super) struct Tracked {
 
 pub(super) fn busy() -> CmdError {
     CmdError::Busy {
-        message: "Maszyna zajęta".into(),
+        message: i18n::tr!("Maszyna zajęta", "Machine is busy"),
     }
 }
 
 /// Bez nazw, gdy nie wiadomo, czego brakuje.
 pub(super) fn forbidden(privileges: &[&str]) -> CmdError {
-    let mut message = String::from("Brak uprawnień");
+    let mut message = String::from(i18n::pick("Brak uprawnień", "Permission denied"));
     if !privileges.is_empty() {
         message = format!("{message}: {}", privileges.join(", "));
     }
@@ -97,13 +97,13 @@ pub(super) fn forbidden(privileges: &[&str]) -> CmdError {
 
 pub(super) fn not_found() -> CmdError {
     CmdError::NotFound {
-        message: "Nie ma takiej maszyny".into(),
+        message: i18n::tr!("Nie ma takiej maszyny", "No such machine"),
     }
 }
 
 pub(super) fn stale_confirmation() -> CmdError {
     CmdError::Confirm {
-        message: "Potwierdzenie nieważne".into(),
+        message: i18n::tr!("Potwierdzenie nieważne", "Invalid confirmation"),
     }
 }
 
@@ -111,7 +111,7 @@ pub(super) fn stale_confirmation() -> CmdError {
 pub(super) fn sent_error(error: pve::Error) -> CmdError {
     match error {
         pve::Error::BadResponse => CmdError::Unreachable {
-            message: "Wynik nieznany".into(),
+            message: i18n::tr!("Wynik nieznany", "Result unknown"),
         },
         other => other.into(),
     }
@@ -124,7 +124,12 @@ impl Server {
         if !self.rights.allows(guest.vmid) {
             return Some(forbidden(&["VM.PowerMgmt"]));
         }
-        let unavailable = || Some(invalid("Akcja niedostępna"));
+        let unavailable = || {
+            Some(invalid(i18n::pick(
+                "Akcja niedostępna",
+                "Action unavailable",
+            )))
+        };
         if guest.template || guest.status == GuestStatus::Unknown {
             return unavailable();
         }
@@ -206,7 +211,10 @@ pub(super) fn check_targets(targets: &[MachineRef]) -> Res<()> {
         || targets.len() > MAX_TARGETS
         || !targets.iter().all(|t| seen.insert((&t.server_id, t.vmid)))
     {
-        return Err(invalid("Nieprawidłowa lista maszyn"));
+        return Err(invalid(i18n::pick(
+            "Nieprawidłowa lista maszyn",
+            "Invalid machine list",
+        )));
     }
     Ok(())
 }
@@ -350,7 +358,10 @@ impl Core {
         targets: Vec<MachineRef>,
     ) -> Res<Confirmation> {
         if !action.needs_confirm() {
-            return Err(invalid("Ta akcja nie wymaga potwierdzenia"));
+            return Err(invalid(i18n::pick(
+                "Ta akcja nie wymaga potwierdzenia",
+                "This action needs no confirmation",
+            )));
         }
         check_targets(&targets)?;
         let mut state = lock(&self.state);
@@ -359,7 +370,7 @@ impl Core {
             let server = &state.servers[state.index(&target.server_id)?];
             if !server.online() {
                 return Err(CmdError::Unreachable {
-                    message: "Serwer nie odpowiada".into(),
+                    message: i18n::tr!("Serwer nie odpowiada", "Server is not responding"),
                 });
             }
             let guest = server.check(target.vmid, action)?;
@@ -382,7 +393,7 @@ impl Core {
     ) -> Res<Vec<PowerResult>> {
         if action.needs_confirm() && confirm.is_none() {
             return Err(CmdError::Confirm {
-                message: "Wymagane potwierdzenie".into(),
+                message: i18n::tr!("Wymagane potwierdzenie", "Confirmation required"),
             });
         }
         let mut results: Vec<PowerResult> = targets
@@ -415,12 +426,12 @@ impl Core {
 
     fn log_power(&self, action: PowerAction, results: &[PowerResult]) {
         let what = match action {
-            PowerAction::Start => "Uruchomienie",
-            PowerAction::Shutdown => "Wyłączenie",
-            PowerAction::Reboot => "Restart",
-            PowerAction::Stop => "Wymuszone zatrzymanie",
-            PowerAction::Suspend => "Wstrzymanie",
-            PowerAction::Resume => "Wznowienie",
+            PowerAction::Start => i18n::pick("Uruchomienie", "Start"),
+            PowerAction::Shutdown => i18n::pick("Wyłączenie", "Shutdown"),
+            PowerAction::Reboot => i18n::pick("Restart", "Reboot"),
+            PowerAction::Stop => i18n::pick("Wymuszone zatrzymanie", "Forced stop"),
+            PowerAction::Suspend => i18n::pick("Wstrzymanie", "Suspend"),
+            PowerAction::Resume => i18n::pick("Wznowienie", "Resume"),
         };
         self.log_results(what, results);
     }
@@ -429,7 +440,7 @@ impl Core {
     pub(super) fn log_results(&self, what: &str, results: &[PowerResult]) {
         for result in results {
             let (level, outcome) = match &result.error {
-                None => (LogLevel::Info, "wysłano"),
+                None => (LogLevel::Info, i18n::pick("wysłano", "sent")),
                 Some(error) => (LogLevel::Error, error.message()),
             };
             self.log_machine(level, &result.server_id, what, result.vmid, outcome);
@@ -449,7 +460,10 @@ impl Core {
             let found = state.index(server_id).ok();
             found.map(|i| state.servers[i].name.clone())
         };
-        let message = format!("{what} maszyny {vmid}: {outcome}");
+        let message = i18n::tr!(
+            "{what} maszyny {vmid}: {outcome}",
+            "{what}, machine {vmid}: {outcome}"
+        );
         self.log(level, server.as_deref(), &message);
     }
 
@@ -486,7 +500,10 @@ impl Core {
                 let client = server.client.clone().filter(|_| server.online());
                 // Nie wysłano: nie `Unreachable`, bo to znaczy „wynik nieznany”.
                 let client = client.ok_or_else(|| CmdError::Other {
-                    message: "Serwer nie odpowiada, nie wysłano".into(),
+                    message: i18n::tr!(
+                        "Serwer nie odpowiada, nie wysłano",
+                        "Server is not responding, not sent"
+                    ),
                 })?;
                 let guest = server.check(target.vmid, action)?;
                 let job = Job {
@@ -519,7 +536,7 @@ impl Core {
         {
             // Nie wysłano: nie `Unreachable`, bo to znaczy „wynik nieznany”.
             let not_sent = |why: &str| CmdError::Other {
-                message: format!("{why}, nie wysłano"),
+                message: i18n::tr!("{why}, nie wysłano", "{why}, not sent"),
             };
             // Groźna akcja: nazwa prosto od maszyny, lista bywa spóźniona.
             let fresh = job
@@ -528,17 +545,32 @@ impl Core {
             let mut state = lock(&self.state);
             let Some((i, server)) = Core::current(&mut state, &job.server_id, job.generation)
             else {
-                return Err(not_sent("Serwer się zmienił"));
+                return Err(not_sent(i18n::pick(
+                    "Serwer się zmienił",
+                    "The server has changed",
+                )));
             };
             // Kolejka mogła czekać na wcześniejsze POST-y.
             let why = if !server.online() {
-                Some("Serwer nie odpowiada")
+                Some(i18n::pick(
+                    "Serwer nie odpowiada",
+                    "Server is not responding",
+                ))
             } else if job.until.is_some_and(|until| until <= Instant::now()) {
-                Some("Potwierdzenie przeterminowane")
+                Some(i18n::pick(
+                    "Potwierdzenie przeterminowane",
+                    "Confirmation expired",
+                ))
             } else {
                 match &fresh {
-                    Some(Ok(name)) if *name != job.name => Some("Maszyna się zmieniła"),
-                    Some(Err(_)) => Some("Nie odczytano nazwy maszyny"),
+                    Some(Ok(name)) if *name != job.name => Some(i18n::pick(
+                        "Maszyna się zmieniła",
+                        "The machine has changed",
+                    )),
+                    Some(Err(_)) => Some(i18n::pick(
+                        "Nie odczytano nazwy maszyny",
+                        "Could not read the machine name",
+                    )),
                     _ => None,
                 }
             };
@@ -687,8 +719,10 @@ impl Core {
             _ => None,
         };
         if let Some((level, message)) = problem {
-            let of = vmid.map(|v| format!(" maszyny {v}")).unwrap_or_default();
-            let message = format!("Zadanie{of}: {message}");
+            let of = vmid
+                .map(|v| i18n::tr!(" maszyny {v}", " for machine {v}"))
+                .unwrap_or_default();
+            let message = i18n::tr!("Zadanie{of}: {message}", "Task{of}: {message}");
             self.log(level, Some(&server.name), &message);
         }
         if let Some(task) = server.tasks.iter_mut().find(|t| t.upid == upid) {
@@ -734,13 +768,13 @@ impl Core {
             let task = server.tasks.iter().find(|t| t.upid == upid);
             let node = task
                 .ok_or_else(|| CmdError::NotFound {
-                    message: "Nie ma takiego zadania".into(),
+                    message: i18n::tr!("Nie ma takiego zadania", "No such task"),
                 })?
                 .node
                 .clone();
             let client = server.client.clone().filter(|_| server.online());
             let client = client.ok_or_else(|| CmdError::Unreachable {
-                message: "Serwer nie odpowiada".into(),
+                message: i18n::tr!("Serwer nie odpowiada", "Server is not responding"),
             })?;
             (client, node)
         };

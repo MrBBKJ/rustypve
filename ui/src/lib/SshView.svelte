@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { onMount, tick } from 'svelte';
   import { isTauri } from '@tauri-apps/api/core';
   import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -192,16 +193,16 @@
     <h2>{title}</h2>
     {#if stage === 'run'}
       <span class="note" role="status">
-        {#if conn.kind === 'open'}<span class="led"></span>Połączono
-        {:else if conn.kind === 'closed'}<span class="led x"></span>Rozłączono
-        {:else}<span class="led w"></span>Łączenie…{/if}
+        {#if conn.kind === 'open'}<span class="led"></span>{t('Połączono')}
+        {:else if conn.kind === 'closed'}<span class="led x"></span>{t('Rozłączono')}
+        {:else}<span class="led w"></span>{t('Łączenie…')}{/if}
       </span>
     {/if}
     <span class="sp"></span>
     {#if stage === 'run' && !update && conn.kind !== 'open'}
-      <button class="btn sm" onclick={settings}>Ustawienia</button>
+      <button class="btn sm" onclick={settings}>{t('Ustawienia')}</button>
     {/if}
-    <button class="ic" aria-label="Zamknij (Ctrl Shift Q)" title="Ctrl Shift Q" onclick={leave}>
+    <button class="ic" aria-label={t('Zamknij (Ctrl Shift Q)')} title="Ctrl Shift Q" onclick={leave}>
       <Icon name="close" />
     </button>
   </div>
@@ -211,7 +212,7 @@
       <div class="tools">
         {#if conn.message}<span class="note bad" role="alert">{conn.message}</span>{/if}
         <button class="btn sm y" onclick={() => (update ? prepare() : connect())}>
-          Połącz ponownie
+          {t('Połącz ponownie')}
         </button>
       </div>
     {/if}
@@ -228,7 +229,7 @@
     <form class="first" onsubmit={save}>
       <fieldset disabled={busy}>
         <label class="f">
-          <span>Host</span>
+          <span>{t('Host')}</span>
           <!-- svelte-ignore a11y_autofocus -->
           <input
             class="inp"
@@ -244,11 +245,11 @@
           {#each profile?.hosts ?? [] as h (h)}<option value={h}></option>{/each}
         </datalist>
         <label class="f">
-          <span>Port</span>
+          <span>{t('Port')}</span>
           <input class="inp" type="number" min="1" max="65535" bind:value={form.port} required />
         </label>
         <label class="f">
-          <span>Użytkownik</span>
+          <span>{t('Użytkownik')}</span>
           <input
             class="inp"
             bind:value={form.user}
@@ -259,11 +260,11 @@
         </label>
       </fieldset>
       {#if profile?.hostKey}
-        <p class="lbl">Klucz hosta</p>
+        <p class="lbl">{t('Klucz hosta')}</p>
         <code class="fp">{profile.hostKey}</code>
       {/if}
       {#if profile?.saved}
-        <p class="note">{profile.saved === 'key' ? 'Zapisany klucz' : 'Zapisane hasło'}</p>
+        <p class="note">{profile.saved === 'key' ? t('Zapisany klucz') : t('Zapisane hasło')}</p>
       {/if}
       {#if error}<p class="err" role="alert">{error}</p>{/if}
       <div class="ft">
@@ -274,63 +275,63 @@
             disabled={busy}
             onclick={() => guard(async () => fill(await sshForget(target)))}
           >
-            Zapomnij
+            {t('Zapomnij')}
           </button>
         {/if}
-        <button type="button" class="btn" onclick={onclose}>Anuluj</button>
-        <button class="btn y" disabled={busy}>{update ? 'Dalej' : 'Połącz'}</button>
+        <button type="button" class="btn" onclick={onclose}>{t('Anuluj')}</button>
+        <button class="btn y" disabled={busy}>{update ? t('Dalej') : t('Połącz')}</button>
       </div>
     </form>
   {:else if error}
     <div class="first">
       <p class="err" role="alert">{error}</p>
       <div class="ft">
-        <button class="btn" onclick={onclose}>Zamknij</button>
-        <button class="btn y" onclick={start}>Spróbuj ponownie</button>
+        <button class="btn" onclick={onclose}>{t('Zamknij')}</button>
+        <button class="btn y" onclick={start}>{t('Spróbuj ponownie')}</button>
       </div>
     </div>
   {:else}
-    <p class="note" role="status"><span class="led w"></span>Wczytywanie…</p>
+    <p class="note" role="status"><span class="led w"></span>{t('Wczytywanie…')}</p>
   {/if}
 </div>
 
 {#if stage === 'confirm' && confirm}
-  <Dialog title="Zaktualizować serwer?" narrow {onclose}>
+  <Dialog title={t('Zaktualizować serwer?')} narrow {onclose}>
     <ul class="targets">
       <li>
         <b>{confirm.node}</b>
         <small>{confirm.serverName}</small>
-        <small>{confirm.user}@{confirm.host}, port {confirm.port}</small>
+        <small>{confirm.user}@{confirm.host}, {t('port {port}', { port: confirm.port })}</small>
       </li>
     </ul>
     <code class="fp">{confirm.command}</code>
     <div class="ft">
       <!-- svelte-ignore a11y_autofocus -->
-      <button class="btn" autofocus onclick={onclose}>Anuluj</button>
-      <button class="btn d" onclick={connect}>Aktualizuj</button>
+      <button class="btn" autofocus onclick={onclose}>{t('Anuluj')}</button>
+      <button class="btn d" onclick={connect}>{t('Aktualizuj')}</button>
     </div>
   </Dialog>
 {/if}
 
 {#if stage === 'run' && conn.kind === 'hostKey'}
   {const key = $derived(conn)}
-  <Dialog title={key.pinned ? 'Inny klucz hosta' : 'Nowy klucz hosta'} {onclose}>
+  <Dialog title={key.pinned ? t('Inny klucz hosta') : t('Nowy klucz hosta')} {onclose}>
     {#if key.pinned}
-      <p class="lbl">Zapisany odcisk</p>
+      <p class="lbl">{t('Zapisany odcisk')}</p>
       <code class="fp">{key.pinned}</code>
     {/if}
-    <p class="lbl">{key.pinned ? 'Nowy odcisk' : 'Odcisk'}</p>
+    <p class="lbl">{key.pinned ? t('Nowy odcisk') : t('Odcisk')}</p>
     <code class="fp">{key.seen}</code>
     {#if trustError}<p class="err" role="alert">{trustError}</p>{/if}
     <div class="ft">
       <!-- svelte-ignore a11y_autofocus -->
-      <button class="btn" autofocus onclick={onclose}>Anuluj</button>
+      <button class="btn" autofocus onclick={onclose}>{t('Anuluj')}</button>
       <button
         class={['btn', key.pinned ? 'd' : 'y']}
         disabled={trusting}
         onclick={() => trust(key.seen)}
       >
-        Zaufaj
+        {t('Zaufaj')}
       </button>
     </div>
   </Dialog>
@@ -339,11 +340,11 @@
 {/if}
 
 {#if asking}
-  <Dialog title="Przerwać aktualizację?" narrow onclose={() => (asking = null)}>
+  <Dialog title={t('Przerwać aktualizację?')} narrow onclose={() => (asking = null)}>
     <div class="ft">
       <!-- svelte-ignore a11y_autofocus -->
-      <button class="btn" autofocus onclick={() => (asking = null)}>Anuluj</button>
-      <button class="btn d" onclick={interrupt}>Przerwij</button>
+      <button class="btn" autofocus onclick={() => (asking = null)}>{t('Anuluj')}</button>
+      <button class="btn d" onclick={interrupt}>{t('Przerwij')}</button>
     </div>
   </Dialog>
 {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t } from './i18n.ts';
   import Icon from './Icon.svelte';
   import Empty from './Empty.svelte';
   import { serverAcceptCert, serverHistory, type ServerHistory, type ServerStatus } from './api.ts';
@@ -18,6 +19,7 @@
     requiredMissing,
     size,
     totals,
+    coresText,
   } from './state.ts';
   import { app, message, nodeShell, ui } from './store.svelte.ts';
 
@@ -93,7 +95,7 @@
   }
 
   const clock = (ms: number) =>
-    new Date(ms).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+    new Date(ms).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 </script>
 
 <section class={['host', { listed }]} aria-labelledby={headingId}>
@@ -101,72 +103,72 @@
     <h2 id={headingId}>{server.name}</h2>
     {#if sum}
       <div class={['meters', { stale }]}>
-        <Meter label="CPU" value={sum.cpu} of={`${sum.cores} rdzeni`} chart={hour?.cpu} />
+        <Meter label="CPU" value={sum.cpu} of={coresText(sum.cores)} chart={hour?.cpu} />
         <Meter label="RAM" value={sum.mem} of={size(sum.maxmem)} chart={hour?.mem} />
         {#if disk}
-          <Meter label="Dysk" value={percent(disk.used, disk.total)} of={size(disk.total)} />
+          <Meter label={t('Dysk')} value={percent(disk.used, disk.total)} of={size(disk.total)} />
         {/if}
       </div>
     {/if}
     <div class="acts">
       {#each nodes as n (n.name)}
         <button class="btn sm g" onclick={() => nodeShell(server.id, n.name, false)}>
-          <Icon name="term" size={16} />Powłoka
+          <Icon name="term" size={16} />{t('Powłoka')}
         </button>
         <button class="btn sm g" onclick={() => nodeShell(server.id, n.name, true)}>
-          <Icon name="download" size={16} />Aktualizuj
+          <Icon name="download" size={16} />{t('Aktualizuj')}
         </button>
       {/each}
-      <button class="btn sm g" onclick={() => onedit(false)} aria-label="Edytuj serwer {server.name}">
-        <Icon name="edit" size={16} />Edytuj
+      <button class="btn sm g" onclick={() => onedit(false)} aria-label={t('Edytuj serwer {name}', { name: server.name })}>
+        <Icon name="edit" size={16} />{t('Edytuj')}
       </button>
-      <button class="btn sm g del" onclick={onremove} aria-label="Usuń serwer {server.name}">
-        <Icon name="trash" size={16} />Usuń
+      <button class="btn sm g del" onclick={onremove} aria-label={t('Usuń serwer {name}', { name: server.name })}>
+        <Icon name="trash" size={16} />{t('Usuń')}
       </button>
     </div>
   </div>
 
   <div class="notes" aria-live="polite">
     {#if server.state.kind === 'connecting'}
-      <span class="note"><span class="led w"></span>Łączenie…</span>
+      <span class="note"><span class="led w"></span>{t('Łączenie…')}</span>
     {:else if server.state.kind === 'offline'}
       <span class="note bad">
-        Brak połączenia{server.state.since === null ? '' : `, ${clock(server.state.since)}`}
+        {t('Brak połączenia')}{server.state.since === null ? '' : `, ${clock(server.state.since)}`}
       </span>
       <span class="note">{server.state.message}</span>
     {:else if server.state.kind === 'unauthorized'}
-      <span class="note bad">Token odrzucony</span>
+      <span class="note bad">{t('Token odrzucony')}</span>
       <button class="btn sm y" onclick={() => onedit(true)}>
-        <Icon name="key" size={16} />Zmień token
+        <Icon name="key" size={16} />{t('Zmień token')}
       </button>
     {:else if server.state.kind === 'tokenNeeded'}
-      <span class="note bad">Brak tokenu</span>
+      <span class="note bad">{t('Brak tokenu')}</span>
       <button class="btn sm y" onclick={() => onedit(true)}>
-        <Icon name="key" size={16} />Podaj token
+        <Icon name="key" size={16} />{t('Podaj token')}
       </button>
     {/if}
-    {#if server.via}<span class="note">Połączono przez {server.via}</span>{/if}
-    {#if !server.tokenStored}<span class="note">Token tylko do zamknięcia</span>{/if}
+    {#if server.via}<span class="note">{t('Połączono przez {via}', { via: server.via })}</span>{/if}
+    {#if !server.tokenStored}<span class="note">{t('Token tylko do zamknięcia')}</span>{/if}
   </div>
 
   {#if server.state.kind === 'certChanged'}
     {const seen = $derived(server.state.seen)}
     <div class="cert" role="alert">
-      <h3>Inny certyfikat</h3>
+      <h3>{t('Inny certyfikat')}</h3>
       <div class="two">
         <div>
-          <p class="lbl">Zapisany odcisk</p>
+          <p class="lbl">{t('Zapisany odcisk')}</p>
           <code class="fp">{server.state.pinned}</code>
         </div>
         <div>
-          <p class="lbl">Nowy odcisk</p>
+          <p class="lbl">{t('Nowy odcisk')}</p>
           <code class="fp">{seen}</code>
         </div>
       </div>
       {#if error}<p class="err">{error}</p>{/if}
       <div class="ft">
         <button class="btn d" disabled={accepting} onclick={() => accept(seen)}>
-          Zaakceptuj nowy
+          {t('Zaakceptuj nowy')}
         </button>
       </div>
     </div>
@@ -174,7 +176,7 @@
 
   {#if missing.length}
     <details>
-      <summary>Brakujące uprawnienia: {missing.length}</summary>
+      <summary>{t('Brakujące uprawnienia: {n}', { n: missing.length })}</summary>
       <ul class="perms">
         {#each missing as m (m.privilege + m.path)}
           <li><b>{m.privilege}</b> {m.path}</li>
@@ -195,6 +197,6 @@
     {/if}
   </div>
   {#if !all.length && server.state.kind === 'online'}
-    <Empty icon="vm" text="Brak maszyn" />
+    <Empty icon="vm" text={t('Brak maszyn')} />
   {/if}
 </section>

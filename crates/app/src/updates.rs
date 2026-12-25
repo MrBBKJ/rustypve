@@ -94,11 +94,15 @@ fn ask(agent: &ureq::Agent, base: &str, current: &str) -> Result<UpdateStatus, C
             .head(format!("{base}/latest"))
             .call()
             .map_err(|_| CmdError::Unreachable {
-                message: "Nie udało się połączyć z GitHubem".into(),
+                message: i18n::tr!(
+                    "Nie udało się połączyć z GitHubem",
+                    "Could not connect to GitHub"
+                ),
             })?;
     let unknown = || CmdError::Other {
-        message: format!(
+        message: i18n::tr!(
             "GitHub nie podał najnowszej wersji (HTTP {})",
+            "GitHub did not return the latest version (HTTP {})",
             answer.status().as_u16()
         ),
     };
@@ -142,7 +146,10 @@ pub fn check(name: Option<&str>) -> Result<UpdateStatus, CmdError> {
 pub fn open(name: Option<&str>) -> Result<(), CmdError> {
     let Some(repository) = repository(name) else {
         return Err(CmdError::Invalid {
-            message: "Nie ustawiono repozytorium z wydaniami".into(),
+            message: i18n::tr!(
+                "Nie ustawiono repozytorium z wydaniami",
+                "No release repository configured"
+            ),
         });
     };
     let page = release_page(repository);
@@ -150,7 +157,10 @@ pub fn open(name: Option<&str>) -> Result<(), CmdError> {
         return Ok(());
     }
     Err(CmdError::NoClient {
-        message: format!("Nie udało się otworzyć przeglądarki. Adres: {page}"),
+        message: i18n::tr!(
+            "Nie udało się otworzyć przeglądarki. Adres: {page}",
+            "Could not open the browser. Address: {page}"
+        ),
     })
 }
 

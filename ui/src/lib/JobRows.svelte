@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import Empty from './Empty.svelte';
   import {
     jobList,
@@ -62,7 +63,7 @@
       await jobUpdate(serverId, job.id, { enabled: !job.enabled }, job.keepLast);
     } catch (e) {
       const unknown = (e as CmdError).kind === 'unreachable';
-      notify(`Zadanie kopii, ${server.name}: ${unknown ? 'wynik nieznany' : message(e)}`, 'bad');
+      notify(t('Zadanie kopii, {server}: {error}', { server: server.name, error: unknown ? t('wynik nieznany') : message(e) }), 'bad');
     }
     onreload();
   }
@@ -72,11 +73,11 @@
   <tr>
     <th colspan="8" scope="rowgroup">
       {server.name}
-      <button class="txt" aria-label="Nowe zadanie, {server.name}" disabled={off || !data} onclick={() => onedit(null)}>
-        Nowe zadanie
+      <button class="txt" aria-label={`${t('Nowe zadanie')}, ${server.name}`} disabled={off || !data} onclick={() => onedit(null)}>
+        {t('Nowe zadanie')}
       </button>
       {#if error}<span class="err" role="alert">{error}</span>{/if}
-      {#if data?.lack.length}<span class="err">Brak uprawnienia: {data.lack.join(', ')}</span>{/if}
+      {#if data?.lack.length}<span class="err">{t('Brak uprawnienia: {names}', { names: data.lack.join(', ') })}</span>{/if}
     </th>
   </tr>
   {#each data?.jobs ?? [] as job (job.id)}
@@ -93,7 +94,7 @@
       <td class="wide">{job.enabled && job.nextRun ? stamp(job.nextRun * 1000).slice(0, 16) : '–'}</td>
       <td>
         <label class="sw">
-          <span class="sr">Włączone: {what}</span>
+          <span class="sr">{t('Włączone: {name}', { name: what })}</span>
           <input
             type="checkbox"
             role="switch"
@@ -108,12 +109,12 @@
         </label>
       </td>
       <td>
-        <button class="txt" aria-label="Edytuj: {what}" disabled={off} onclick={() => onedit(job)}>
-          Edytuj
+        <button class="txt" aria-label={t('Edytuj: {name}', { name: what })} disabled={off} onclick={() => onedit(job)}>
+          {t('Edytuj')}
         </button>
       </td>
     </tr>
   {:else}
-    {#if data}<tr><td colspan="8"><Empty icon="copy" text="Brak zadań" /></td></tr>{/if}
+    {#if data}<tr><td colspan="8"><Empty icon="copy" text={t('Brak zadań')} /></td></tr>{/if}
   {/each}
 </tbody>

@@ -30,20 +30,30 @@ pub(super) struct Asked {
 }
 
 fn refused(version: &str) -> String {
-    format!("Proxmox{version} może nie pozwalać tokenowi na konsole")
+    i18n::tr!(
+        "Proxmox{version} może nie pozwalać tokenowi na konsole",
+        "Proxmox{version} may not allow a token to open consoles"
+    )
 }
 
 /// Błąd żądania `vncproxy`/`termproxy` po polsku, z nazwą etapu.
 fn request_failed(error: pve::Error, vmid: u32, version: &str) -> CmdError {
     use pve::Error as E;
-    let stage = |e: E| format!("Żądanie konsoli: {e}");
+    let stage = |e: E| i18n::tr!("Żądanie konsoli: {e}", "Console request: {e}");
     match error {
         // Nie „token odrzucony”: ten sam token działa w API.
         E::Unauthorized => CmdError::Other {
-            message: format!("Żądanie konsoli: HTTP 401. {}", refused(version)),
+            message: i18n::tr!(
+                "Żądanie konsoli: HTTP 401. {}",
+                "Console request: HTTP 401. {}",
+                refused(version)
+            ),
         },
         E::Forbidden => CmdError::Forbidden {
-            message: format!("Brak uprawnienia VM.Console na /vms/{vmid}"),
+            message: i18n::tr!(
+                "Brak uprawnienia VM.Console na /vms/{vmid}",
+                "Missing VM.Console permission on /vms/{vmid}"
+            ),
         },
         E::Unreachable(_) => CmdError::Unreachable {
             message: stage(error),
@@ -75,21 +85,30 @@ impl Core {
         let guest = server.guests.get(&vmid).ok_or_else(actions::not_found)?;
         if guest.kind != kind {
             return Err(invalid(match kind {
-                GuestKind::Qemu => "Konsola VNC jest tylko dla maszyn wirtualnych",
-                GuestKind::Lxc => "Terminal jest tylko dla kontenerów",
+                GuestKind::Qemu => i18n::pick(
+                    "Konsola VNC jest tylko dla maszyn wirtualnych",
+                    "The VNC console is for virtual machines only",
+                ),
+                GuestKind::Lxc => i18n::pick(
+                    "Terminal jest tylko dla kontenerów",
+                    "The terminal is for containers only",
+                ),
             }));
         }
         if guest.status != GuestStatus::Running {
-            return Err(invalid("Maszyna jest wyłączona"));
+            return Err(invalid(i18n::pick(
+                "Maszyna jest wyłączona",
+                "The machine is turned off",
+            )));
         }
         let client = server.client.clone().filter(|_| server.online());
         let client = client.ok_or_else(|| CmdError::Other {
-            message: "Brak połączenia z serwerem".into(),
+            message: i18n::tr!("Brak połączenia z serwerem", "No connection to the server"),
         })?;
         let mut sessions = lock(&self.sessions);
         if sessions.len() >= remote::MAX_SESSIONS {
             return Err(CmdError::Busy {
-                message: "Zbyt wiele sesji".into(),
+                message: i18n::tr!("Zbyt wiele sesji", "Too many sessions"),
             });
         }
         let id = Uuid::new_v4().to_string();
@@ -165,7 +184,7 @@ impl Core {
             let output = match output {
                 Output::State(Console::Closed { message }) => {
                     let message = message.map(|message| {
-                        if message == console::UNAUTHORIZED || message == term::LOGIN_FAILED {
+                        if message == console::unauthorized() || message == term::login_failed() {
                             format!("{message}. {}", refused(&version))
                         } else {
                             message
@@ -206,7 +225,7 @@ impl Core {
     pub fn vnc_open(self: &Arc<Self>, server_id: &str, vmid: u32, sink: Sink) -> Res<String> {
         let asked = self.take_slot(server_id, vmid, GuestKind::Qemu, &sink)?;
         self.screen_release(server_id, vmid);
-        let sink = self.console_sink(&asked, "Konsola VNC", vmid, sink);
+        let sink = self.console_sink(&asked, i18n::pick("Konsola VNC", "VNC console"), vmid, sink);
         self.start_console(&asked, vmid, pve::Client::vnc_proxy, |proxy| {
             Ok(Live::Vnc(Arc::new(vnc::open(proxy, sink)?)))
         })
@@ -231,7 +250,7 @@ impl Core {
     /// `pick`: okno zapisu; `false`: rezygnacja.
     pub fn screenshot_save(&self, png: &[u8], pick: impl FnOnce() -> Option<PathBuf>) -> Res<bool> {
         if png.len() > MAX_PNG || !png.starts_with(PNG) {
-            return Err(invalid("Nieprawidłowy obraz"));
+            return Err(invalid(i18n::pick("Nieprawidłowy obraz", "Invalid image")));
         }
         let Some(path) = pick() else {
             return Ok(false);
@@ -239,7 +258,11 @@ impl Core {
         std::fs::File::create(path)
             .and_then(|mut file| file.write_all(png))
             .map_err(|e| CmdError::Storage {
-                message: format!("Nie można zapisać pliku: {}", e.kind()),
+                message: i18n::tr!(
+                    "Nie można zapisać pliku: {}",
+                    "Cannot save the file: {}",
+                    e.kind()
+                ),
             })?;
         Ok(true)
     }

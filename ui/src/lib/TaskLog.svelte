@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { untrack } from 'svelte';
   import { taskLog } from './api.ts';
   import Dialog from './Dialog.svelte';
@@ -50,11 +51,11 @@
 
 <Dialog {title} {onclose}>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <pre class="fp log" tabindex="0" aria-label="Dziennik">{lines.join('\n')}</pre>
+  <pre class="fp log" tabindex="0" aria-label={t('Dziennik')}>{lines.join('\n')}</pre>
   {#if error}<p class="err" role="alert">{error}</p>{/if}
   <div class="ft">
-    {#if loading}<span class="note" role="status"><span class="led w"></span>{running() ? 'W toku' : 'Wczytywanie…'}</span>{/if}
+    {#if loading}<span class="note" role="status"><span class="led w"></span>{running() ? t('W toku') : t('Wczytywanie…')}</span>{/if}
     <!-- svelte-ignore a11y_autofocus -->
-    <button class="btn" autofocus onclick={onclose}>Zamknij</button>
+    <button class="btn" autofocus onclick={onclose}>{t('Zamknij')}</button>
   </div>
 </Dialog>

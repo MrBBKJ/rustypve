@@ -271,22 +271,26 @@ pub(crate) fn failure(error: ureq::Error, pinned: Fingerprint) -> Error {
     let why = match error {
         ureq::Error::Other(other) => match other.downcast_ref::<Mismatch>() {
             Some(&Mismatch(seen)) => return Error::CertChanged { pinned, seen },
-            None => "błąd sieci",
+            None => i18n::pick("błąd sieci", "network error"),
         },
         ureq::Error::BodyExceedsLimit(_)
         | ureq::Error::LargeResponseHeader(..)
         | ureq::Error::Protocol(_) => return Error::BadResponse,
-        ureq::Error::Timeout(_) => "przekroczony czas",
-        ureq::Error::HostNotFound => "nie znaleziono serwera",
-        ureq::Error::ConnectionFailed => "nie można się połączyć",
+        ureq::Error::Timeout(_) => i18n::pick("przekroczony czas", "timed out"),
+        ureq::Error::HostNotFound => i18n::pick("nie znaleziono serwera", "server not found"),
+        ureq::Error::ConnectionFailed => i18n::pick("nie można się połączyć", "cannot connect"),
         ureq::Error::Io(io) => match io.kind() {
-            ErrorKind::ConnectionRefused => "połączenie odrzucone",
-            ErrorKind::TimedOut | ErrorKind::WouldBlock => "przekroczony czas",
-            ErrorKind::InvalidData => "błąd TLS",
-            kind if dropped(kind) => "połączenie przerwane",
-            _ => "błąd sieci",
+            ErrorKind::ConnectionRefused => {
+                i18n::pick("połączenie odrzucone", "connection refused")
+            }
+            ErrorKind::TimedOut | ErrorKind::WouldBlock => {
+                i18n::pick("przekroczony czas", "timed out")
+            }
+            ErrorKind::InvalidData => i18n::pick("błąd TLS", "TLS error"),
+            kind if dropped(kind) => i18n::pick("połączenie przerwane", "connection lost"),
+            _ => i18n::pick("błąd sieci", "network error"),
         },
-        _ => "błąd sieci",
+        _ => i18n::pick("błąd sieci", "network error"),
     };
     Error::Unreachable(why.into())
 }

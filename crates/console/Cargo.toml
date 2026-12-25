@@ -23,6 +23,7 @@ russh = { version = "0.67.1", default-features = false, features = [
     "key-encryption",
 ] }
 tokio = { version = "1.54.1", features = ["time", "net", "macros", "rt", "sync", "io-util"] }
+i18n = { path = "../i18n" }
 pve = { path = "../pve" }
 serde = { version = "1.0.229", features = ["derive"] }
 # Websocket konsoli; TLS z konfiguracją z `pve` (przypięty certyfikat).

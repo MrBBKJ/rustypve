@@ -146,7 +146,7 @@ impl Core {
             };
             *info = None;
             let result = poll(&client, info);
-            let what = format!("Węzeł {}", peer.name);
+            let what = i18n::tr!("Węzeł {}", "Node {}", peer.name);
             if let Err(error @ Error::CertChanged { .. }) = &result {
                 let refused: Result<(), CmdError> = Err(error.clone().into());
                 let _ = self.logged(&what, Some(id), refused);
@@ -165,9 +165,10 @@ impl Core {
         self.connect(id, generation, &primary, None)?;
         let result = match result {
             // Odcisk innego węzła nie może stanąć do przypięcia przy adresie serwera.
-            Err(Error::CertChanged { .. }) if via.is_some() => {
-                Err(Error::Unreachable("żaden węzeł nie odpowiada".into()))
-            }
+            Err(Error::CertChanged { .. }) if via.is_some() => Err(Error::Unreachable(i18n::tr!(
+                "żaden węzeł nie odpowiada",
+                "no node is responding"
+            ))),
             other => other,
         };
         Some(Found {
@@ -191,8 +192,11 @@ impl Core {
             return Some(());
         }
         let message = match &via {
-            Some(node) => format!("Połączono przez węzeł {node}"),
-            None => "Powrót do adresu serwera".into(),
+            Some(node) => i18n::tr!(
+                "Połączono przez węzeł {node}",
+                "Connected through node {node}"
+            ),
+            None => i18n::tr!("Powrót do adresu serwera", "Back to the server address"),
         };
         server.via = via;
         self.log(LogLevel::Warn, Some(&server.name), &message);

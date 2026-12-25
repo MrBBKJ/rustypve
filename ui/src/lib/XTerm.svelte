@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { onMount } from 'svelte';
   import { FitAddon } from '@xterm/addon-fit';
   import { WebglAddon } from '@xterm/addon-webgl';
@@ -119,12 +120,12 @@
 <div class="xt" bind:this={box}></div>
 
 {#if pending !== null}
-  <Dialog title="Wkleić wiersze: {lineCount(pending)}?" onclose={() => (pending = null)}>
+  <Dialog title={t('Wkleić wiersze: {n}?', { n: lineCount(pending) })} onclose={() => (pending = null)}>
     <pre class="fp paste">{pending}</pre>
     <div class="ft">
       <!-- svelte-ignore a11y_autofocus -->
-      <button class="btn" autofocus onclick={() => (pending = null)}>Anuluj</button>
-      <button class="btn y" onclick={pasteIt}>Wklej</button>
+      <button class="btn" autofocus onclick={() => (pending = null)}>{t('Anuluj')}</button>
+      <button class="btn y" onclick={pasteIt}>{t('Wklej')}</button>
     </div>
   </Dialog>
 {/if}

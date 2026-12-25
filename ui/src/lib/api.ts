@@ -910,3 +910,4 @@ export const aboutGet = () => call<About>('about_get');
 export const updateCheck = () => call<UpdateStatus>('update_check');
 /** Otwiera stronę najnowszego wydania w przeglądarce. */
 export const updateOpen = () => call<void>('update_open');
+export const langSet = (english: boolean) => call<void>('lang_set', { english });

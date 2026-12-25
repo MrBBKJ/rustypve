@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import Icon from './Icon.svelte';
   import Empty from './Empty.svelte';
   import { networkList, networkStatus, type Bridge, type NetworkAction, type Task } from './api.ts';
@@ -88,17 +89,17 @@
 
 <div class="page">
   <div class="head">
-    <h1>Sieć</h1>
+    <h1>{t('Sieć')}</h1>
     <span class="sp"></span>
     <button
       class="btn"
       disabled={!states.some((s) => !s.lack.length)}
       onclick={() => (adding = true)}
     >
-      <Icon name="plus" size={18} />Dodaj mostek
+      <Icon name="plus" size={18} />{t('Dodaj mostek')}
     </button>
   </div>
-  {#each lack as l (l)}<p class="err">Brak uprawnienia, {l}</p>{/each}
+  {#each lack as l (l)}<p class="err">{t('Brak uprawnienia, {what}', { what: l })}</p>{/each}
   {#each problems as e, i (i)}<p class="err" role="alert">{e.text}</p>{/each}
   {#each states.filter((s) => s.error) as s (`${s.serverId}/${s.node}`)}
     <p class="err" role="alert">{names.get(s.serverId)}, {s.node}: {s.error}</p>
@@ -107,9 +108,9 @@
   {#each pending as s (`${s.serverId}/${s.node}`)}
     {const where = $derived(`${names.get(s.serverId)}, ${s.node}`)}
     {const off = $derived(!!s.lack.length || applying(s.serverId, s.node))}
-    <section class="pend" aria-label="Oczekujące zmiany: {where}">
+    <section class="pend" aria-label={t('Oczekujące zmiany: {name}', { name: where })}>
       <div class="head">
-        <h2>Oczekujące zmiany</h2>
+        <h2>{t('Oczekujące zmiany')}</h2>
         <span>{where}</span>
         <span class="sp"></span>
         <button
@@ -117,14 +118,14 @@
           disabled={off}
           onclick={() => (asked = { serverId: s.serverId, node: s.node, action: 'revert' })}
         >
-          <Icon name="reboot" size={18} />Cofnij
+          <Icon name="reboot" size={18} />{t('Cofnij')}
         </button>
         <button
           class="btn y"
           disabled={off}
           onclick={() => (asked = { serverId: s.serverId, node: s.node, action: 'apply' })}
         >
-          <Icon name="check" size={18} />Zastosuj
+          <Icon name="check" size={18} />{t('Zastosuj')}
         </button>
       </div>
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -136,15 +137,15 @@
     <div class="tw">
       <table>
         <thead>
-          <tr><th>Mostek</th><th>Serwer</th><th>Węzeł</th><th>Port</th><th>Adres</th><th>Maszyny</th></tr>
+          <tr><th>{t('Mostek')}</th><th>{t('Serwer')}</th><th>{t('Węzeł')}</th><th>{t('Port')}</th><th>{t('Adres')}</th><th>{t('Maszyny')}</th></tr>
         </thead>
         <tbody>
           {#each rows as b (`${b.serverId}/${b.node}/${b.name}`)}
             <tr>
-              <td><b>{b.name}</b>{#if !b.active}<small>Nieaktywny</small>{/if}</td>
+              <td><b>{b.name}</b>{#if !b.active}<small>{t('Nieaktywny')}</small>{/if}</td>
               <td>{names.get(b.serverId)}</td>
               <td>{b.node}</td>
-              <td>{b.ports || 'Brak'}</td>
+              <td>{b.ports || t('Brak')}</td>
               <td>{b.address ?? '–'}</td>
               <td>{b.machines}</td>
             </tr>
@@ -153,9 +154,9 @@
       </table>
     </div>
   {:else if loading}
-    <p class="note" role="status"><span class="led w"></span>Wczytywanie…</p>
+    <p class="note" role="status"><span class="led w"></span>{t('Wczytywanie…')}</p>
   {:else if !problems.length}
-    <Empty icon="net" text="Brak mostków" />
+    <Empty icon="net" text={t('Brak mostków')} />
   {/if}
 </div>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import Icon, { actionIcon, type IconName } from './Icon.svelte';
   import { actionName, connectLabel, hasConsole, isCluster, powerItems, type Need } from './state.ts';
   import {
@@ -95,7 +96,7 @@
   <div class="menu" role="menu" tabindex="-1" bind:this={el} style:top="{top}px" style:left="{left}px">
     {#if ui.open !== ui.menu.key}
       <button role="menuitem" onclick={() => openMachine(ui.menu!.key)}>
-        <Icon name="expand" size={16} />Otwórz
+        <Icon name="expand" size={16} />{t('Otwórz')}
       </button>
       <hr />
     {/if}
@@ -108,7 +109,7 @@
           openConsole(m);
         }}
       >
-        <Icon name="term" size={16} />Konsola
+        <Icon name="term" size={16} />{t('Konsola')}
       </button>
     {/if}
     {#if connectLabel(machine)}
@@ -141,15 +142,15 @@
     {/each}
     {#if !machine.template}
       <hr />
-      {@render item('snapshot', 'snap', 'Zrób snapshot', (t) => snapshot([t]))}
-      {@render item('backup', 'copy', 'Zrób kopię', (t) => backup([t]))}
+      {@render item('snapshot', 'snap', t('Zrób snapshot'), (t) => snapshot([t]))}
+      {@render item('backup', 'copy', t('Zrób kopię'), (t) => backup([t]))}
     {/if}
-    {@render item('clone', 'clone', 'Klonuj', (t) => (ui.clone = t))}
+    {@render item('clone', 'clone', t('Klonuj'), (t) => (ui.clone = t))}
     {#if !machine.template && isCluster(app, machine.serverId) && !lack(machine, 'migrate').length}
-      {@render item('migrate', 'move', 'Migruj', (t) => (ui.migrate = t))}
+      {@render item('migrate', 'move', t('Migruj'), (t) => (ui.migrate = t))}
     {/if}
     {#if !machine.template}
-      {@render item('template', 'template', 'Zamień na szablon', (target) => {
+      {@render item('template', 'template', t('Zamień na szablon'), (target) => {
         ui.danger = { action: { kind: 'machineTemplate' }, target };
       })}
     {/if}
@@ -163,7 +164,7 @@
         }}
       >
         <Icon name={machine.screen ? 'eyeOff' : 'eye'} size={16} />
-        {machine.screen ? 'Ukryj ekran' : 'Pokazuj ekran'}
+        {machine.screen ? t('Ukryj ekran') : t('Pokazuj ekran')}
       </button>
     {/if}
     {#if !machine.template}
@@ -171,7 +172,7 @@
       {@render item(
         'delete',
         'trash',
-        'Usuń',
+        t('Usuń'),
         (target) => {
           ui.danger = { action: { kind: 'machineDelete' }, target };
         },

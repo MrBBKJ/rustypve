@@ -152,7 +152,7 @@ impl Core {
     /// Wszystkie ekrany widoczne teraz w oknie. Wołać w środowisku tokio.
     pub fn screens_visible(self: &Arc<Self>, machines: Vec<MachineRef>) -> Res<()> {
         if machines.len() > MAX_VISIBLE {
-            return Err(invalid("Za dużo maszyn"));
+            return Err(invalid(i18n::pick("Za dużo maszyn", "Too many machines")));
         }
         let start = {
             let mut screens = lock(&self.screens);

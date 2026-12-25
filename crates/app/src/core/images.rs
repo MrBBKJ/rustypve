@@ -71,7 +71,7 @@ struct Source<'a> {
 
 impl Read for Source<'_> {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
-        let cancelled = || io::Error::other("przerwane");
+        let cancelled = || io::Error::other(i18n::pick("przerwane", "cancelled"));
         if lock(&self.job.progress).cancelled {
             return Err(cancelled());
         }
@@ -84,7 +84,10 @@ impl Read for Source<'_> {
         let total = self.job.event.total;
         match &read {
             Ok(0) if !buffer.is_empty() && progress.sent < total => {
-                progress.failed = Some("Plik się zmienił w trakcie wgrywania".into());
+                progress.failed = Some(i18n::tr!(
+                    "Plik się zmienił w trakcie wgrywania",
+                    "The file changed during upload"
+                ));
             }
             Ok(n) => {
                 progress.sent += *n as u64;
@@ -98,7 +101,10 @@ impl Read for Source<'_> {
                 }
             }
             Err(error) if error.kind() != io::ErrorKind::Interrupted => {
-                progress.failed = Some(format!("Nie można odczytać pliku: {error}"));
+                progress.failed = Some(i18n::tr!(
+                    "Nie można odczytać pliku: {error}",
+                    "Cannot read the file: {error}"
+                ));
             }
             Err(_) => {}
         }
@@ -110,7 +116,7 @@ impl Read for Source<'_> {
 pub(super) fn unsent(error: CmdError) -> CmdError {
     match error {
         CmdError::Unreachable { message } => CmdError::Other {
-            message: format!("{message}, nie wysłano"),
+            message: i18n::tr!("{message}, nie wysłano", "{message}, not sent"),
         },
         other => other,
     }
@@ -131,7 +137,7 @@ impl Server {
     pub(super) fn node_online(&self, node: &str) -> Res<()> {
         match self.nodes.iter().any(|n| n.name == node && n.online) {
             true => Ok(()),
-            false => Err(invalid("Nie ma takiego węzła")),
+            false => Err(invalid(i18n::pick("Nie ma takiego węzła", "No such node"))),
         }
     }
 }
@@ -153,13 +159,13 @@ fn split_volid(volid: &str) -> Res<(&str, ImageKind)> {
                 .find(|(_, c)| rest.split_once('/').is_some_and(|(dir, _)| dir == *c))?;
             Some((storage, kind))
         })
-        .ok_or_else(|| invalid("Nieprawidłowy obraz"))
+        .ok_or_else(|| invalid(i18n::pick("Nieprawidłowy obraz", "Invalid image")))
 }
 
 fn check_url(url: &str) -> Res<()> {
     match pve::is_url(url) {
         true => Ok(()),
-        false => Err(invalid("Nieprawidłowy adres")),
+        false => Err(invalid(i18n::pick("Nieprawidłowy adres", "Invalid URL"))),
     }
 }
 
@@ -263,7 +269,10 @@ impl Core {
     ) -> Res<Target> {
         self.before_change(server_id, |server| {
             if !server.has_storage(node, storage, content) {
-                return Err(invalid("Nie ma takiego magazynu"));
+                return Err(invalid(i18n::pick(
+                    "Nie ma takiego magazynu",
+                    "No such storage",
+                )));
             }
             let shared = server
                 .storages
@@ -285,7 +294,10 @@ impl Core {
             });
             if taken {
                 return Err(CmdError::Busy {
-                    message: "Ten plik jest już wgrywany lub pobierany".into(),
+                    message: i18n::tr!(
+                        "Ten plik jest już wgrywany lub pobierany",
+                        "This file is already being uploaded or downloaded"
+                    ),
                 });
             }
             reserved.push(Reservation {
@@ -397,7 +409,10 @@ impl Core {
     ) -> Res<Option<Upload>> {
         let check = |server: &Server| match server.has_storage(node, storage, content(kind)) {
             true => Ok(()),
-            false => Err(invalid("Nie ma takiego magazynu")),
+            false => Err(invalid(i18n::pick(
+                "Nie ma takiego magazynu",
+                "No such storage",
+            ))),
         };
         self.before_change(server_id, check)?;
         let Some(path) = pick() else {
@@ -406,17 +421,31 @@ impl Core {
         let name = path
             .file_name()
             .and_then(|n| pve::image_name(kind, &n.to_string_lossy()))
-            .ok_or_else(|| invalid("Nieobsługiwany typ pliku"))?;
+            .ok_or_else(|| {
+                invalid(i18n::pick(
+                    "Nieobsługiwany typ pliku",
+                    "Unsupported file type",
+                ))
+            })?;
         // Bez ścieżki w komunikatach.
-        let unreadable = |e: io::Error| invalid(&format!("Nie można odczytać pliku: {}", e.kind()));
+        let unreadable = |e: io::Error| {
+            invalid(&i18n::tr!(
+                "Nie można odczytać pliku: {}",
+                "Cannot read the file: {}",
+                e.kind()
+            ))
+        };
         // Przed otwarciem: otwarcie potoku czekałoby bez końca.
         if !std::fs::metadata(&path).map_err(unreadable)?.is_file() {
-            return Err(invalid("To nie jest plik"));
+            return Err(invalid(i18n::pick(
+                "To nie jest plik",
+                "This is not a file",
+            )));
         }
         let file = File::open(&path).map_err(unreadable)?;
         let size = file.metadata().map_err(unreadable)?.len();
         if size == 0 {
-            return Err(invalid("Pusty plik"));
+            return Err(invalid(i18n::pick("Pusty plik", "Empty file")));
         }
         let id = Uuid::new_v4().to_string();
         // Okno mogło stać długo: serwer sprawdzany od nowa.
@@ -496,7 +525,7 @@ impl Core {
                             &[],
                             Ok(None),
                         );
-                        "Wynik nieznany".into()
+                        i18n::tr!("Wynik nieznany", "Result unknown")
                     }
                     (None, pve::Error::Forbidden) => {
                         forbidden(&["Datastore.AllocateTemplate"]).message().into()
@@ -518,7 +547,11 @@ impl Core {
             let found = state.index(&job.event.server_id).ok();
             found.map(|i| state.servers[i].name.clone())
         };
-        let message = format!("Wgrywanie {}: {problem}", job.event.name);
+        let message = i18n::tr!(
+            "Wgrywanie {}: {problem}",
+            "Uploading {}: {problem}",
+            job.event.name
+        );
         self.log(LogLevel::Error, server.as_deref(), &message);
     }
 
@@ -580,10 +613,16 @@ impl Core {
     ) -> Res<String> {
         check_url(url)?;
         if pve::image_name(ImageKind::Iso, filename).as_deref() != Some(filename) {
-            return Err(invalid("Nieprawidłowa nazwa pliku (.iso, .img)"));
+            return Err(invalid(i18n::pick(
+                "Nieprawidłowa nazwa pliku (.iso, .img)",
+                "Invalid file name (.iso, .img)",
+            )));
         }
         if !checksum.as_ref().is_none_or(pve::is_checksum) {
-            return Err(invalid("Nieprawidłowa suma kontrolna"));
+            return Err(invalid(i18n::pick(
+                "Nieprawidłowa suma kontrolna",
+                "Invalid checksum",
+            )));
         }
         let needs = ["Datastore.AllocateTemplate", "Sys.AccessNetwork"];
         let file = (storage, "iso", filename);
@@ -609,7 +648,9 @@ impl Core {
         // `Ok(None)` tu nie powstaje.
         let upid = self
             .changed(server_id, generation, node, None, needs, outcome)
-            .and_then(|upid| upid.ok_or_else(|| invalid("Brak zadania")));
+            .and_then(|upid| {
+                upid.ok_or_else(|| invalid(i18n::pick("Brak zadania", "No task returned")))
+            });
         match &upid {
             Ok(upid) => self.hold(&id, upid),
             Err(_) => self.release(&id),
@@ -630,7 +671,10 @@ impl Core {
         template: &str,
     ) -> Res<String> {
         if !pve::is_template(template) {
-            return Err(invalid("Nieprawidłowy szablon"));
+            return Err(invalid(i18n::pick(
+                "Nieprawidłowy szablon",
+                "Invalid template",
+            )));
         }
         let needs = ["Datastore.AllocateTemplate"];
         let file = (storage, "vztmpl", template);
@@ -651,7 +695,10 @@ impl Core {
             let server = &state.servers[state.index(server_id)?];
             let target = server.target()?;
             if !server.has_storage(node, storage, content(kind)) {
-                return Err(invalid("Nie ma takiego magazynu"));
+                return Err(invalid(i18n::pick(
+                    "Nie ma takiego magazynu",
+                    "No such storage",
+                )));
             }
             let shared = server
                 .storages
@@ -680,7 +727,7 @@ impl Core {
             .into_iter()
             .find(|i| i.volid == volid)
             .ok_or_else(|| CmdError::NotFound {
-                message: "Nie ma takiego obrazu".into(),
+                message: i18n::tr!("Nie ma takiego obrazu", "No such image"),
             })?;
         let mut users = Vec::new();
         let mut incomplete = false;
@@ -744,7 +791,13 @@ impl Core {
         let needs = ["Datastore.Allocate"];
         let generation = target.generation;
         let upid = self.changed(server_id, generation, node, None, &needs, outcome)?;
-        self.log_server(server_id, &format!("Usunięcie obrazu {volid}: wysłano"));
+        self.log_server(
+            server_id,
+            &i18n::tr!(
+                "Usunięcie obrazu {volid}: wysłano",
+                "Deleting image {volid}: sent"
+            ),
+        );
         Ok(upid)
     }
 
@@ -756,7 +809,10 @@ impl Core {
         password: Option<Password>,
     ) -> Res<Created> {
         if !pve::valid_machine(&machine) {
-            return Err(invalid("Nieprawidłowe dane maszyny"));
+            return Err(invalid(i18n::pick(
+                "Nieprawidłowe dane maszyny",
+                "Invalid machine data",
+            )));
         }
         let (kind, disks) = match machine.system {
             NewSystem::Qemu { .. } => (GuestKind::Qemu, "images"),
@@ -767,7 +823,10 @@ impl Core {
         }
         let check = |server: &Server| match server.has_storage(node, &machine.storage, disks) {
             true => Ok(()),
-            false => Err(invalid("Nie ma takiego magazynu")),
+            false => Err(invalid(i18n::pick(
+                "Nie ma takiego magazynu",
+                "No such storage",
+            ))),
         };
         let target = self.before_change(server_id, check)?;
         let lack = target
@@ -789,7 +848,10 @@ impl Core {
             }
             if server.generation != target.generation || !server.online() {
                 return Err(CmdError::Other {
-                    message: "Serwer nie odpowiada, nie wysłano".into(),
+                    message: i18n::tr!(
+                        "Serwer nie odpowiada, nie wysłano",
+                        "Server is not responding, not sent"
+                    ),
                 });
             }
         }
@@ -805,8 +867,14 @@ impl Core {
         let outcome = outcome.map(Some);
         let generation = target.generation;
         let upid = self.changed(server_id, generation, node, Some(vmid), &[], outcome)?;
-        self.log_machine(LogLevel::Info, server_id, "Tworzenie", vmid, "wysłano");
-        let upid = upid.ok_or_else(|| invalid("Brak zadania"))?;
+        self.log_machine(
+            LogLevel::Info,
+            server_id,
+            i18n::pick("Tworzenie", "Creation"),
+            vmid,
+            i18n::pick("wysłano", "sent"),
+        );
+        let upid = upid.ok_or_else(|| invalid(i18n::pick("Brak zadania", "No task returned")))?;
         Ok(Created { vmid, upid })
     }
 }

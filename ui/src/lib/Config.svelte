@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import Icon from './Icon.svelte';
   import { untrack } from 'svelte';
   import {
@@ -122,7 +123,7 @@
     const target = { serverId, vmid };
     saving = true;
     const { error: failed, upid } = await trackOne(
-      'Zapis',
+      t('Zapis'),
       target,
       () => machineConfigure(target.serverId, target.vmid, digest, changes, resize),
     );
@@ -153,7 +154,7 @@
 </script>
 
 {#snippet wait(key: string)}
-  {#if pending(key)}<em>Po restarcie</em>{/if}
+  {#if pending(key)}<em>{t('Po restarcie')}</em>{/if}
 {/snippet}
 
 {#snippet toggle(field: 'onboot' | 'protection' | 'agent', label: string, key: string)}
@@ -177,12 +178,12 @@
     : ['cpu', 'memory', 'disk', 'network', ...(vm ? ['cdrom' as const] : [])]}
 />
 {#if !config}
-  {#if !error}<p class="note" role="status"><span class="led w"></span>Wczytywanie…</p>{/if}
+  {#if !error}<p class="note" role="status"><span class="led w"></span>{t('Wczytywanie…')}</p>{/if}
 {:else if options}
-  {@render toggle('onboot', 'Uruchamiaj z serwerem', 'onboot')}
-  {@render toggle('protection', 'Blokada usunięcia', 'protection')}
+  {@render toggle('onboot', t('Uruchamiaj z serwerem'), 'onboot')}
+  {@render toggle('protection', t('Blokada usunięcia'), 'protection')}
   {#if vm}
-    {@render toggle('agent', 'Agent QEMU', 'agent')}
+    {@render toggle('agent', t('Agent QEMU'), 'agent')}
     <label class="sw">
       <span>TPM 2.0 {@render wait('tpmstate0')}</span>
       <input
@@ -195,7 +196,7 @@
     </label>
     {#if edits.addTpm}
       <label class="f">
-        <span>Magazyn TPM</span>
+        <span>{t('Magazyn TPM')}</span>
         <select class="inp" bind:value={edits.addTpm}>
           {#each tpmStorages as name (name)}
             <option value={name}>{name}</option>
@@ -206,10 +207,10 @@
   {/if}
 {:else}
   <label class="f">
-    <span>Procesor {@render wait('cores')}<output>{cores} vCPU</output></span>
+    <span>{t('Procesor')} {@render wait('cores')}<output>{cores} vCPU</output></span>
     <input
       type="range"
-      aria-label="Procesor"
+      aria-label={t('Procesor')}
       min="1"
       max={Math.max(serverNode?.maxcpu ?? 0, config.cores)}
       value={cores}
@@ -218,10 +219,10 @@
     />
   </label>
   <label class="f">
-    <span>Pamięć {@render wait('memory')}<output>{size(memory)}</output></span>
+    <span>{t('Pamięć')} {@render wait('memory')}<output>{size(memory)}</output></span>
     <input
       type="range"
-      aria-label="Pamięć"
+      aria-label={t('Pamięć')}
       min="0.25"
       max={Math.max(serverNode?.maxmem ?? 0, config.memory) / GB}
       step="0.25"
@@ -234,10 +235,10 @@
     {#if d.size !== null}
       {const value = $derived(edits.disks?.[d.key] ?? d.size!)}
       <label class="f">
-        <span>Dysk {d.key} {@render wait(d.key)}<output>{size(value)}</output></span>
+        <span>{t('Dysk')} {d.key} {@render wait(d.key)}<output>{size(value)}</output></span>
         <input
           type="range"
-          aria-label="Dysk {d.key}"
+          aria-label={t('Dysk {name}', { name: d.key })}
           min={d.size / GB}
           max={Math.max(1000, Math.ceil(d.size / GB) * 2)}
           value={value / GB}
@@ -253,7 +254,7 @@
   {/each}
   {#each config.nets as n (n.key)}
     <label class="f">
-      <span>Sieć {n.key} {@render wait(n.key)}</span>
+      <span>{t('Sieć')} {n.key} {@render wait(n.key)}</span>
       <select
         class="inp"
         value={edits.nets?.[n.key] ?? n.bridge ?? ''}
@@ -269,14 +270,14 @@
   {/each}
   {#if vm}
     <label class="f">
-      <span>Napęd CD {@render wait(config.cdrom?.key ?? 'ide2')}</span>
+      <span>{t('Napęd CD')} {@render wait(config.cdrom?.key ?? 'ide2')}</span>
       <select
         class="inp"
         value={cd ?? ''}
         disabled={!manageable(machine, 'cdrom')}
         onchange={(e) => (edits.cdrom = e.currentTarget.value || null)}
       >
-        <option value="">Pusty</option>
+        <option value="">{t('Pusty')}</option>
         {#each unique([config.cdrom?.volid, ...isos]) as volid (volid)}
           <option value={volid}>{volid}</option>
         {/each}
@@ -288,10 +289,10 @@
 {#if draft?.dirty}
   <div class="ft">
     <button class="btn" disabled={saving} onclick={undo}>
-      <Icon name="reboot" size={18} />Cofnij
+      <Icon name="reboot" size={18} />{t('Cofnij')}
     </button>
     <button class="btn y" disabled={!savable} onclick={save}>
-      <Icon name="check" size={18} />{restart ? 'Zapisz i zrestartuj' : 'Zapisz'}
+      <Icon name="check" size={18} />{restart ? t('Zapisz i zrestartuj') : t('Zapisz')}
     </button>
   </div>
 {/if}
@@ -313,7 +314,7 @@
       disabled={!manageable(machine, 'clone')}
       onclick={() => (ui.clone = { serverId, vmid })}
     >
-      <Icon name="clone" size={16} />Klonuj
+      <Icon name="clone" size={16} />{t('Klonuj')}
     </button>
     <button
       class="btn sm"
@@ -321,14 +322,14 @@
       onclick={() =>
         (ui.danger = { action: { kind: 'machineTemplate' }, target: { serverId, vmid } })}
     >
-      <Icon name="template" size={16} />Zamień na szablon
+      <Icon name="template" size={16} />{t('Zamień na szablon')}
     </button>
     <button
       class="btn sm d"
       disabled={!manageable(machine, 'delete')}
       onclick={() => (ui.danger = { action: { kind: 'machineDelete' }, target: { serverId, vmid } })}
     >
-      <Icon name="trash" size={16} />Usuń
+      <Icon name="trash" size={16} />{t('Usuń')}
     </button>
   </div>
 {/if}

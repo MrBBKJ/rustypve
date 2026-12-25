@@ -88,21 +88,35 @@ impl Place {
     fn stuck(&self, facts: &Facts, running: bool) -> Option<String> {
         let found = &facts.found;
         if !found.paths.is_empty() {
-            return Some(format!("Dysk spoza magazynu: {}", found.paths.join(", ")));
+            return Some(i18n::tr!(
+                "Dysk spoza magazynu: {}",
+                "Disk outside any storage: {}",
+                found.paths.join(", ")
+            ));
         }
         let mut devices = found.devices.clone();
         if running {
             devices.extend(found.fixed.iter().cloned());
         }
         if !devices.is_empty() {
-            return Some(format!("Urządzenia serwera: {}", devices.join(", ")));
+            return Some(i18n::tr!(
+                "Urządzenia serwera: {}",
+                "Host devices: {}",
+                devices.join(", ")
+            ));
         }
         if found.cdrom {
-            return Some("Płyta z magazynu lokalnego".into());
+            return Some(i18n::tr!(
+                "Płyta z magazynu lokalnego",
+                "CD image on local storage"
+            ));
         }
         for volume in &facts.local {
             if volume.linked {
-                return Some("Klon łączony na dysku lokalnym".into());
+                return Some(i18n::tr!(
+                    "Klon łączony na dysku lokalnym",
+                    "Linked clone on a local disk"
+                ));
             }
             // Bez `Datastore.Audit` rodzaju nie widać: rozstrzygnie Proxmox.
             let Some(storage) = self.storage(&self.node, &volume.storage) else {
@@ -110,7 +124,11 @@ impl Place {
             };
             let kind = storage.kind.as_str();
             if !MOVABLE.contains(&kind) {
-                return Some(format!("Dysk na magazynie {}", storage.name));
+                return Some(i18n::tr!(
+                    "Dysk na magazynie {}",
+                    "Disk on storage {}",
+                    storage.name
+                ));
             }
             let snapshots = match (self.kind, running) {
                 (GuestKind::Qemu, true) => false,
@@ -118,7 +136,10 @@ impl Place {
                 _ => matches!(kind, "zfspool" | "btrfs"),
             };
             if facts.snapshots && !snapshots {
-                return Some("Snapshoty na dysku lokalnym".into());
+                return Some(i18n::tr!(
+                    "Snapshoty na dysku lokalnym",
+                    "Snapshots on a local disk"
+                ));
             }
         }
         None
@@ -127,7 +148,7 @@ impl Place {
     /// Przeszkoda po stronie celu.
     fn closed(&self, facts: &Facts, target: &str, online: bool) -> Option<String> {
         if !online {
-            return Some("Nie odpowiada".into());
+            return Some(i18n::tr!("Nie odpowiada", "Not responding"));
         }
         if let Some(why) = facts.found.blocked.get(target) {
             return Some(why.clone());
@@ -148,7 +169,7 @@ impl Place {
                     .storage(target, &v.storage)
                     .is_some_and(|s| s.active && s.content.iter().any(|c| c == content))
             })
-            .map(|v| format!("Brak magazynu {}", v.storage))
+            .map(|v| i18n::tr!("Brak magazynu {}", "Missing storage {}", v.storage))
     }
 
     /// Odmowa przed potwierdzeniem i tuż przed wysłaniem.
@@ -157,7 +178,8 @@ impl Place {
             .nodes
             .iter()
             .find(|(name, _)| name == target && *name != self.node);
-        let (_, online) = found.ok_or_else(|| invalid("Nie ma takiego węzła"))?;
+        let (_, online) =
+            found.ok_or_else(|| invalid(i18n::pick("Nie ma takiego węzła", "No such node")))?;
         let why = self
             .stuck(facts, running)
             .or_else(|| self.closed(facts, target, *online));

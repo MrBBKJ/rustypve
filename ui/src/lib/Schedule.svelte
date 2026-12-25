@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import type { BackupJob, ServerStatus } from './api.ts';
   import JobDialog from './JobDialog.svelte';
   import JobRows from './JobRows.svelte';
@@ -15,8 +16,8 @@
   <table class="list">
     <thead>
       <tr>
-        <th>Harmonogram</th><th>Maszyny</th><th>Magazyn</th><th class="narrow-hide">Tryb</th><th>Ile trzymać</th>
-        <th class="wide">Następna</th><th>Włączone</th><th><span class="sr">Akcje</span></th>
+        <th>{t('Harmonogram')}</th><th>{t('Maszyny')}</th><th>{t('Magazyn')}</th><th class="narrow-hide">{t('Tryb')}</th><th>{t('Ile trzymać')}</th>
+        <th class="wide">{t('Następna')}</th><th>{t('Włączone')}</th><th><span class="sr">{t('Akcje')}</span></th>
       </tr>
     </thead>
     {#each servers as server (server.id)}

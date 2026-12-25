@@ -43,7 +43,13 @@ fn main() {
                         Event::Upload(e) => handle.emit(types::EVENT_UPLOAD_PROGRESS, e),
                     };
                     if let Err(error) = sent {
-                        eprintln!("rustypve: nie wysłano zdarzenia: {error}");
+                        eprintln!(
+                            "{}",
+                            i18n::tr!(
+                                "rustypve: nie wysłano zdarzenia: {error}",
+                                "rustypve: event not sent: {error}"
+                            )
+                        );
                     }
                 }),
                 Box::new(move || {
@@ -123,6 +129,7 @@ fn main() {
             commands::job_list,
             commands::job_create,
             commands::job_update,
+            commands::lang_set,
             commands::about_get,
             commands::update_check,
             commands::update_open,

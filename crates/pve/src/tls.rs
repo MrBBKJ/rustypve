@@ -96,7 +96,7 @@ impl PinnedTls {
         });
         let mut config = ClientConfig::builder_with_provider(provider)
             .with_safe_default_protocol_versions()
-            .map_err(|_| Error::Unreachable("błąd TLS".into()))?
+            .map_err(|_| Error::Unreachable(i18n::tr!("błąd TLS", "TLS error")))?
             .dangerous()
             .with_custom_certificate_verifier(pin)
             .with_no_client_auth();

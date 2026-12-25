@@ -912,6 +912,7 @@ function serverTask(
 }
 
 const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
+  lang_set: () => null,
   about_get: (): About => ({
     version: '0.1.0',
     repository: 'przyklad/rustypve',

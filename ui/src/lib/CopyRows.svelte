@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import {
     backupList,
     backupStorageGet,
@@ -73,12 +74,12 @@
       {#if storage}
         <select
           class="inp"
-          aria-label="Magazyn kopii, {server.name}"
+          aria-label={`${t('Magazyn kopii')}, ${server.name}`}
           value={chosen}
           disabled={server.state.kind !== 'online' || !storage.available.length}
           onchange={(e) => choose(e.currentTarget.value)}
         >
-          {#if !chosen}<option value="" disabled>Magazyn kopii</option>{/if}
+          {#if !chosen}<option value="" disabled>{t('Magazyn kopii')}</option>{/if}
           {#each storage.available as name (name)}
             <option value={name}>{name}</option>
           {/each}
@@ -88,9 +89,9 @@
     </th>
   </tr>
   {#if !list && !error && server.state.kind === 'online'}
-    <tr><td colspan="4"><span class="note" role="status"><span class="led w"></span>Wczytywanie…</span></td></tr>
+    <tr><td colspan="4"><span class="note" role="status"><span class="led w"></span>{t('Wczytywanie…')}</span></td></tr>
   {:else if !machines.length && server.state.kind === 'online'}
-    <tr><td colspan="4">Brak maszyn</td></tr>
+    <tr><td colspan="4">{t('Brak maszyn')}</td></tr>
   {/if}
   {#each machines as m (m.vmid)}
     {const last = $derived(list && lastBackup(list, m))}
@@ -100,16 +101,16 @@
         <button class="lk" onclick={() => openMachine(key(serverId, m.vmid))}>{m.name}</button>
         <small>{m.kind === 'lxc' ? 'LXC' : 'VM'} {m.vmid}</small>
       </td>
-      <td>{last ? time(last.time * 1000).slice(0, 16) : list ? 'Brak' : '–'}</td>
+      <td>{last ? time(last.time * 1000).slice(0, 16) : list ? t('Brak') : '–'}</td>
       <td>{last ? size(last.size) : '–'}</td>
       <td>
         <button
           class="txt"
-          aria-label="Zrób kopię {m.name}"
+          aria-label={t('Zrób kopię {name}', { name: m.name })}
           disabled={!manageable(m, 'backup')}
           onclick={() => backup([{ serverId, vmid: m.vmid }])}
         >
-          Zrób kopię
+          {t('Zrób kopię')}
         </button>
         {#if missing.length}<small class="err">{missing.join(', ')}</small>{/if}
       </td>

@@ -211,7 +211,12 @@ pub fn launch(host: &Host, user: Option<&str>, dir: &Path) -> Result<(), Error> 
         check_user(user)?;
     }
     let (kind, program) = find().ok_or(Error::NoClient)?;
-    let failed = |_| Error::Failed("Nie można uruchomić klienta RDP".into());
+    let failed = |_| {
+        Error::Failed(i18n::tr!(
+            "Nie można uruchomić klienta RDP",
+            "Cannot start the RDP client"
+        ))
+    };
     let path = dir.join(format!("rdp-{}.rdp", host.0.replace(':', "-")));
     if kind == Kind::File {
         std::fs::create_dir_all(dir).map_err(failed)?;

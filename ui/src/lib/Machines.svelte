@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { entering, slider } from './motion.svelte.ts';
   import Empty from './Empty.svelte';
   import type { ServerStatus } from './api.ts';
@@ -16,12 +17,12 @@
   } = $props();
 
   const filters: [Filter, string][] = [
-    ['all', 'Wszystkie'],
+    ['all', t('Wszystkie')],
     ['win', 'Windows'],
-    ['lin', 'Linux i BSD'],
-    ['ct', 'Kontenery'],
-    ['off', 'Wyłączone'],
-    ['tpl', 'Szablony'],
+    ['lin', t('Linux i BSD')],
+    ['ct', t('Kontenery')],
+    ['off', t('Wyłączone')],
+    ['tpl', t('Szablony')],
   ];
 
   const servers = $derived(app.servers.filter((s) => !ui.server || s.id === ui.server));
@@ -46,18 +47,18 @@
   );
 </script>
 
-<h1 class="sr">Maszyny</h1>
+<h1 class="sr">{t('Maszyny')}</h1>
 <div class="top sub">
-  <div class="seg" role="group" aria-label="Rodzaj" {@attach slider}>
+  <div class="seg" role="group" aria-label={t('Rodzaj')} {@attach slider}>
     {#each filters as [id, label] (id)}
       <button aria-pressed={ui.filter === id} onclick={() => (ui.filter = id)}>{label}</button>
     {/each}
   </div>
-  <input class="inp filter" bind:value={ui.query} placeholder="Filtruj" aria-label="Filtruj" />
+  <input class="inp filter" bind:value={ui.query} placeholder={t('Filtruj')} aria-label={t('Filtruj')} />
   <span class="sp"></span>
-  <div class="seg" role="group" aria-label="Widok" {@attach slider}>
-    <button aria-pressed={ui.mode === 'wall'} onclick={() => setMode('wall')}>Ekrany</button>
-    <button aria-pressed={ui.mode === 'list'} onclick={() => setMode('list')}>Lista</button>
+  <div class="seg" role="group" aria-label={t('Widok')} {@attach slider}>
+    <button aria-pressed={ui.mode === 'wall'} onclick={() => setMode('wall')}>{t('Ekrany')}</button>
+    <button aria-pressed={ui.mode === 'list'} onclick={() => setMode('list')}>{t('Lista')}</button>
   </div>
 </div>
 
@@ -74,7 +75,7 @@
     />
   {/each}
   {#if filtering && !found.length}
-    <Empty icon="find" text="Nic nie pasuje do filtra">
+    <Empty icon="find" text={t('Nic nie pasuje do filtra')}>
       <button
         class="btn"
         onclick={() => {
@@ -82,7 +83,7 @@
           ui.query = '';
         }}
       >
-        Pokaż wszystkie
+        {t('Pokaż wszystkie')}
       </button>
     </Empty>
   {/if}

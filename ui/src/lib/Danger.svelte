@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { onMount } from 'svelte';
   import {
     dangerPrepare,
@@ -18,13 +19,13 @@
 
   // Tytuł, przycisk, nazwa w powiadomieniu.
   const texts: Record<DangerAction['kind'], [string, string, string]> = {
-    snapshotRollback: ['Przywrócić snapshot?', 'Przywróć', 'Przywrócenie snapshotu'],
-    snapshotDelete: ['Usunąć snapshot?', 'Usuń', 'Usunięcie snapshotu'],
-    backupRestore: ['Przywrócić kopię?', 'Przywróć', 'Przywracanie'],
-    backupDelete: ['Usunąć kopię?', 'Usuń', 'Usunięcie kopii'],
-    machineDelete: ['Usunąć maszynę na stałe?', 'Usuń', 'Usunięcie maszyny'],
-    machineMigrate: ['Przenieść maszynę?', 'Migruj', 'Przeniesienie'],
-    machineTemplate: ['Zamienić na szablon?', 'Zamień', 'Zamiana na szablon'],
+    snapshotRollback: [t('Przywrócić snapshot?'), t('Przywróć'), t('Przywrócenie snapshotu')],
+    snapshotDelete: [t('Usunąć snapshot?'), t('Usuń'), t('Usunięcie snapshotu')],
+    backupRestore: [t('Przywrócić kopię?'), t('Przywróć'), t('Przywracanie')],
+    backupDelete: [t('Usunąć kopię?'), t('Usuń'), t('Usunięcie kopii')],
+    machineDelete: [t('Usunąć maszynę na stałe?'), t('Usuń'), t('Usunięcie maszyny')],
+    machineMigrate: [t('Przenieść maszynę?'), t('Migruj'), t('Przeniesienie')],
+    machineTemplate: [t('Zamienić na szablon?'), t('Zamień'), t('Zamiana na szablon')],
   };
 
   let data = $state.raw<DangerConfirmation | null>(null);
@@ -78,23 +79,23 @@
       {#if data.action.kind === 'machineMigrate'}
         <li>
           <b>{data.machine.node} → {data.action.target}</b>
-          {#if data.migration?.disks}<small>Dyski do skopiowania: {data.migration.disks}</small>{/if}
+          {#if data.migration?.disks}<small>{t('Dyski do skopiowania: {disks}', { disks: data.migration.disks })}</small>{/if}
         </li>
       {/if}
     </ul>
     {#if data.migration?.mode === 'restart'}
-      <p class="err">Kontener zostanie zrestartowany</p>
+      <p class="err">{t('Kontener zostanie zrestartowany')}</p>
     {:else if data.migration?.mode === 'online'}
-      <p class="note">Bez wyłączania</p>
+      <p class="note">{t('Bez wyłączania')}</p>
     {/if}
   {:else if error}
     <p class="err" role="alert">{error}</p>
   {:else}
-    <p class="note" role="status"><span class="led w"></span>Wczytywanie…</p>
+    <p class="note" role="status"><span class="led w"></span>{t('Wczytywanie…')}</p>
   {/if}
   <div class="ft">
     <!-- svelte-ignore a11y_autofocus -->
-    <button class="btn" autofocus onclick={onclose}>Anuluj</button>
+    <button class="btn" autofocus onclick={onclose}>{t('Anuluj')}</button>
     <button class="btn d" disabled={!data} onclick={yes}>{text[1]}</button>
   </div>
 </Dialog>

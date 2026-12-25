@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { onDestroy, tick, untrack } from 'svelte';
   import { isTauri } from '@tauri-apps/api/core';
   import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -80,7 +81,7 @@
 
   async function screenshot() {
     try {
-      if (await screenshotSave(await vnc!.png())) notify('Zrzut zapisany', 'ok');
+      if (await screenshotSave(await vnc!.png())) notify(t('Zrzut zapisany'), 'ok');
     } catch (e) {
       notify(message(e), 'bad');
     }
@@ -139,27 +140,27 @@
   class={['con', { term: big }]}
   role={big ? 'dialog' : 'group'}
   aria-modal={big || undefined}
-  aria-label="Konsola: {title}"
+  aria-label={t('Konsola: {name}', { name: title })}
 >
   <div class="th">
     {#if big}<h2>{title}</h2>{/if}
     <span class="note" role="status">
       <!-- Skrót w miejscu napisu i diody: pasek się nie łamie i ekran nie skacze. -->
-      {#if conn.kind === 'open' && typing}<span class="sr">Połączono</span><kbd title="Oddaj klawiaturę">Ctrl Shift Q</kbd>
-      {:else if conn.kind === 'open'}<span class="led"></span>Połączono
-      {:else if conn.kind === 'closed'}<span class="led x"></span>Rozłączono
-      {:else}<span class="led w"></span>Łączenie…{/if}
+      {#if conn.kind === 'open' && typing}<span class="sr">{t('Połączono')}</span><kbd title={t('Oddaj klawiaturę')}>Ctrl Shift Q</kbd>
+      {:else if conn.kind === 'open'}<span class="led"></span>{t('Połączono')}
+      {:else if conn.kind === 'closed'}<span class="led x"></span>{t('Rozłączono')}
+      {:else}<span class="led w"></span>{t('Łączenie…')}{/if}
     </span>
     <span class="sp"></span>
     {#if kind === 'qemu'}
       <button class="btn sm g" disabled={conn.kind !== 'open'} onclick={() => vnc?.cad()}>
         <Icon name="keys" size={16} />Ctrl Alt Del
       </button>
-      <button class="btn sm g slim" title="Wklej tekst" disabled={conn.kind !== 'open'} onclick={openPaste}>
-        <Icon name="paste" size={16} />Wklej tekst
+      <button class="btn sm g slim" title={t('Wklej tekst')} disabled={conn.kind !== 'open'} onclick={openPaste}>
+        <Icon name="paste" size={16} />{t('Wklej tekst')}
       </button>
-      <button class="btn sm g slim" title="Zrzut ekranu" disabled={!painted} onclick={screenshot}>
-        <Icon name="snap" size={16} />Zrzut ekranu
+      <button class="btn sm g slim" title={t('Zrzut ekranu')} disabled={!painted} onclick={screenshot}>
+        <Icon name="snap" size={16} />{t('Zrzut ekranu')}
       </button>
     {/if}
     {#if connect}
@@ -168,10 +169,10 @@
       </button>
     {/if}
     <button class={['btn sm', { y: !big, g: big }]} bind:this={sizeButton} title={big ? 'Ctrl Shift Q' : undefined} onclick={() => onbig(!big)}>
-      <Icon name={big ? 'shrink' : 'term'} size={16} />{big ? 'Zmniejsz' : 'Konsola'}
+      <Icon name={big ? 'shrink' : 'term'} size={16} />{big ? t('Zmniejsz') : t('Konsola')}
     </button>
-    <button class="btn sm g slim" title="Pełny ekran" onclick={toggleFull}>
-      <Icon name="full" size={16} />Pełny ekran
+    <button class="btn sm g slim" title={t('Pełny ekran')} onclick={toggleFull}>
+      <Icon name="full" size={16} />{t('Pełny ekran')}
     </button>
   </div>
 
@@ -213,7 +214,7 @@
       <div class="lost">
         {#if conn.message}<span role="alert">{conn.message}</span>{/if}
         <button class="btn y" onclick={reconnect}>
-          <Icon name="reboot" size={18} />Połącz ponownie
+          <Icon name="reboot" size={18} />{t('Połącz ponownie')}
         </button>
       </div>
     {/if}
@@ -221,13 +222,13 @@
 </div>
 
 {#if text !== null}
-  <Dialog title="Wklej tekst" onclose={closePaste}>
+  <Dialog title={t('Wklej tekst')} onclose={closePaste}>
     <form onsubmit={paste}>
       <!-- svelte-ignore a11y_autofocus -->
       <textarea
         class="inp"
         rows="8"
-        aria-label="Tekst"
+        aria-label={t('Tekst')}
         bind:value={text}
         autofocus
         spellcheck="false"
@@ -236,8 +237,8 @@
       ></textarea>
       {#if error}<p class="err" role="alert">{error}</p>{/if}
       <div class="ft">
-        <button type="button" class="btn" onclick={closePaste}>Anuluj</button>
-        <button class="btn y" disabled={!text}>Wklej</button>
+        <button type="button" class="btn" onclick={closePaste}>{t('Anuluj')}</button>
+        <button class="btn y" disabled={!text}>{t('Wklej')}</button>
       </div>
     </form>
   </Dialog>

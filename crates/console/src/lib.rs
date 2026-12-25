@@ -11,7 +11,7 @@ pub mod term;
 pub mod vnc;
 mod ws;
 
-pub use ws::UNAUTHORIZED;
+pub use ws::{UNAUTHORIZED, unauthorized};
 
 /// Teksty idą do interfejsu i logu: bez haseł, kluczy i treści z serwera.
 #[derive(Debug)]
@@ -29,13 +29,16 @@ pub enum Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Error::BadHost => "Nieprawidłowy adres",
-            Error::BadUser => "Nieprawidłowy użytkownik",
-            Error::BadKey => "Nieprawidłowy klucz lub hasło klucza",
-            Error::NoClient => "Brak klienta RDP",
-            Error::Gone => "Sesja już nie istnieje",
+            Error::BadHost => i18n::pick("Nieprawidłowy adres", "Invalid address"),
+            Error::BadUser => i18n::pick("Nieprawidłowy użytkownik", "Invalid user"),
+            Error::BadKey => i18n::pick(
+                "Nieprawidłowy klucz lub hasło klucza",
+                "Invalid key or key passphrase",
+            ),
+            Error::NoClient => i18n::pick("Brak klienta RDP", "No RDP client"),
+            Error::Gone => i18n::pick("Sesja już nie istnieje", "The session no longer exists"),
             Error::Failed(message) => message,
-            Error::NotImplemented => "Jeszcze niegotowe",
+            Error::NotImplemented => i18n::pick("Jeszcze niegotowe", "Not ready yet"),
         })
     }
 }

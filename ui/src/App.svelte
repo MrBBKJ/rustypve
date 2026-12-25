@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './lib/i18n.ts';
   import { entering, slider } from './lib/motion.svelte.ts';
   import { onMount } from 'svelte';
   import icon from '../../crates/app/icons/icon.svg';
@@ -50,13 +51,13 @@
     | { kind: 'find' };
 
   const views: [View, string, IconName][] = [
-    ['vms', 'Maszyny', 'vm'],
-    ['store', 'Magazyny', 'disk'],
-    ['img', 'Obrazy', 'cd'],
-    ['net', 'Sieć', 'net'],
-    ['copy', 'Kopie', 'copy'],
-    ['task', 'Zadania', 'task'],
-    ['logs', 'Logi', 'log'],
+    ['vms', t('Maszyny'), 'vm'],
+    ['store', t('Magazyny'), 'disk'],
+    ['img', t('Obrazy'), 'cd'],
+    ['net', t('Sieć'), 'net'],
+    ['copy', t('Kopie'), 'copy'],
+    ['task', t('Zadania'), 'task'],
+    ['logs', t('Logi'), 'log'],
   ];
 
   let modal = $state<Modal | null>(null);
@@ -133,7 +134,7 @@
 <svelte:window onkeydown={shortcut} />
 
 <div class="app" inert={!!ui.ssh}>
-  <nav class="rail" aria-label="Główne" inert={!!ui.big} {@attach slider}>
+  <nav class="rail" aria-label={t('Główne')} inert={!!ui.big} {@attach slider}>
     <div class="logo">
       <img src={icon} width="34" height="34" alt="" />
       RustyPVE
@@ -148,14 +149,14 @@
       aria-current={ui.view === 'about' ? 'page' : undefined}
       onclick={() => show('about')}
     >
-      <Icon name="info" />O programie
+      <Icon name="info" />{t('O programie')}
     </button>
   </nav>
 
   <main>
     <div class="top" inert={!!ui.big}>
       {#if app.servers.length > 1}
-        <div class="seg servers" role="group" aria-label="Serwer" onwheel={scrollServers} {@attach slider} {@attach showChosen}>
+        <div class="seg servers" role="group" aria-label={t('Serwer')} onwheel={scrollServers} {@attach slider} {@attach showChosen}>
           <button
             aria-pressed={!ui.server}
             onclick={() => {
@@ -163,7 +164,7 @@
               ui.open = '';
             }}
           >
-            {app.servers.length === 2 ? 'Oba serwery' : 'Wszystkie serwery'}
+            {app.servers.length === 2 ? t('Oba serwery') : t('Wszystkie serwery')}
           </button>
           {#each app.servers as s (s.id)}
             <button
@@ -180,20 +181,20 @@
       {/if}
       <div class="topbar">
         {#if ready}
-          <button class="find" aria-label="Szukaj" title="Szukaj" onclick={() => open({ kind: 'find' })}>
-            <Icon name="find" size={18} /><span>Szukaj</span><kbd>Ctrl K</kbd>
+          <button class="find" aria-label={t('Szukaj')} title={t('Szukaj')} onclick={() => open({ kind: 'find' })}>
+            <Icon name="find" size={18} /><span>{t('Szukaj')}</span><kbd>Ctrl K</kbd>
           </button>
         {/if}
         <span class="sp"></span>
-        <button class="ic" aria-label="Zmień motyw" onclick={toggleTheme}><Icon name="sun" /></button>
+        <button class="ic" aria-label={t('Zmień motyw')} onclick={toggleTheme}><Icon name="sun" /></button>
         {#if app.servers.length}
           {#if ready}
-            <button class="btn y" title="Nowa maszyna" onclick={() => (ui.newMachine = {})}>
-              <Icon name="plus" size={18} />Nowa maszyna
+            <button class="btn y" title={t('Nowa maszyna')} onclick={() => (ui.newMachine = {})}>
+              <Icon name="plus" size={18} />{t('Nowa maszyna')}
             </button>
           {/if}
-          <button class="btn" title="Dodaj serwer" onclick={() => open({ kind: 'add' })}>
-            <Icon name="server" size={18} />Dodaj serwer
+          <button class="btn" title={t('Dodaj serwer')} onclick={() => open({ kind: 'add' })}>
+            <Icon name="server" size={18} />{t('Dodaj serwer')}
           </button>
         {/if}
       </div>
@@ -207,16 +208,16 @@
     {:else if load.error}
       <div class="page">
         <p class="err" role="alert">{load.error}</p>
-        <button class="btn" onclick={start}>Spróbuj ponownie</button>
+        <button class="btn" onclick={start}>{t('Spróbuj ponownie')}</button>
       </div>
     {:else if !app.loaded}
       <div class="page">
-        <p class="note" role="status"><span class="led w"></span>Wczytywanie…</p>
+        <p class="note" role="status"><span class="led w"></span>{t('Wczytywanie…')}</p>
       </div>
     {:else if !app.servers.length}
       <div class="page">
         <div class="first">
-          <h2>Dodaj serwer</h2>
+          <h2>{t('Dodaj serwer')}</h2>
           <ServerForm />
         </div>
       </div>
@@ -255,9 +256,9 @@
 {/if}
 
 <div class="toasts" aria-live="polite">
-  {#each toasts as t (t.id)}
-    <button class={['toast', t.kind]} onclick={() => dismiss(t.id)}>
-      {#if t.kind === 'wait'}<span class="led w"></span>{/if}{t.text}
+  {#each toasts as toast (toast.id)}
+    <button class={['toast', toast.kind]} onclick={() => dismiss(toast.id)}>
+      {#if toast.kind === 'wait'}<span class="led w"></span>{/if}{toast.text}
     </button>
   {/each}
 </div>
@@ -297,11 +298,11 @@
 {#if modal?.kind === 'find'}
   <Palette onclose={close} onadd={() => open({ kind: 'add' })} />
 {:else if modal?.kind === 'add'}
-  <Dialog title="Dodaj serwer" {busy} onclose={close}>
+  <Dialog title={t('Dodaj serwer')} {busy} onclose={close}>
     <ServerForm bind:busy oncancel={close} ondone={close} />
   </Dialog>
 {:else if modal?.kind === 'edit'}
-  <Dialog title="Edytuj serwer" {busy} onclose={close}>
+  <Dialog title={t('Edytuj serwer')} {busy} onclose={close}>
     <ServerForm
       server={modal.server}
       focusToken={modal.focusToken}
@@ -312,13 +313,13 @@
   </Dialog>
 {:else if modal?.kind === 'remove'}
   {const server = $derived(modal.server)}
-  <Dialog title="Usunąć serwer?" narrow {busy} onclose={close}>
+  <Dialog title={t('Usunąć serwer?')} narrow {busy} onclose={close}>
     <p><b>{server.name}</b> ({server.address})</p>
     {#if error}<p class="err" role="alert">{error}</p>{/if}
     <div class="ft">
       <!-- svelte-ignore a11y_autofocus -->
-      <button class="btn" autofocus disabled={busy} onclick={close}>Anuluj</button>
-      <button class="btn d" disabled={busy} onclick={() => remove(server.id)}>Usuń</button>
+      <button class="btn" autofocus disabled={busy} onclick={close}>{t('Anuluj')}</button>
+      <button class="btn d" disabled={busy} onclick={() => remove(server.id)}>{t('Usuń')}</button>
     </div>
   </Dialog>
 {/if}

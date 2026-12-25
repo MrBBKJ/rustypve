@@ -20,7 +20,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licencja-GPL--3.0-ef8535" alt="Licencja GPL-3.0"></a>
 </p>
 
-RustyPVE pokazuje w jednym oknie maszyny z wielu niezależnych serwerów i klastrów Proxmox VE. Jest napisana w Ruście ([Tauri 2](https://tauri.app)) i [Svelte 5](https://svelte.dev). Łączy się z serwerami wprost przez API: bez własnego serwera i bez instalowania czegokolwiek na Proxmoxie. Interfejs jest po polsku.
+RustyPVE pokazuje w jednym oknie maszyny z wielu niezależnych serwerów i klastrów Proxmox VE. Jest napisana w Ruście ([Tauri 2](https://tauri.app)) i [Svelte 5](https://svelte.dev). Łączy się z serwerami wprost przez API: bez własnego serwera i bez instalowania czegokolwiek na Proxmoxie. Interfejs po polsku i angielsku, do przełączenia w „O programie”.
 
 **Potrzebny jest token API** serwera Proxmox VE. Aplikacja nie pyta o hasło do Proxmoxa.
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import Empty from './Empty.svelte';
   import Meter from './Meter.svelte';
   import { percent, size, uniqueStorages } from './state.ts';
@@ -8,7 +9,7 @@
     zfspool: 'ZFS',
     lvmthin: 'LVM-thin',
     lvm: 'LVM',
-    dir: 'Katalog',
+    dir: t('Katalog'),
     nfs: 'NFS',
     cifs: 'SMB',
     pbs: 'Backup Server',
@@ -33,21 +34,21 @@
 </script>
 
 <div class="page">
-  <div class="head"><h1>Magazyny</h1></div>
+  <div class="head"><h1>{t('Magazyny')}</h1></div>
   {#if rows.length}
     <div class="tw">
       <table>
         <thead>
-          <tr><th>Nazwa</th><th>Serwer</th><th>Węzeł</th><th>Typ</th><th>Zajęte</th><th>Użycie</th></tr>
+          <tr><th>{t('Nazwa')}</th><th>{t('Serwer')}</th><th>{t('Węzeł')}</th><th>{t('Typ')}</th><th>{t('Zajęte')}</th><th>{t('Użycie')}</th></tr>
         </thead>
         <tbody>
           {#each rows as r (`${r.serverId}/${r.node}/${r.name}`)}
             <tr class={{ stale: r.stale }}>
               <td><b>{r.name}</b></td>
               <td>{r.server}</td>
-              <td>{r.shared ? 'Współdzielony' : r.node}</td>
+              <td>{r.shared ? t('Współdzielony') : r.node}</td>
               <td>{types[r.kind] ?? r.kind}</td>
-              <td>{r.active ? `${size(r.used)} z ${size(r.total)}` : 'Nieaktywny'}</td>
+              <td>{r.active ? t('{used} z {total}', { used: size(r.used), total: size(r.total) }) : t('Nieaktywny')}</td>
               <td class="use">
                 {#if r.active}<Meter value={percent(r.used, r.total)} />{:else}–{/if}
               </td>
@@ -57,8 +58,8 @@
       </table>
     </div>
   {:else if connecting}
-    <p class="note" role="status"><span class="led w"></span>Wczytywanie…</p>
+    <p class="note" role="status"><span class="led w"></span>{t('Wczytywanie…')}</p>
   {:else}
-    <Empty icon="disk" text="Brak magazynów" />
+    <Empty icon="disk" text={t('Brak magazynów')} />
   {/if}
 </div>

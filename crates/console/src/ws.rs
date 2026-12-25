@@ -20,6 +20,10 @@ use crate::Error;
 /// Komunikat, po którym aplikacja dopisuje, że token może nie mieć dostępu do konsol.
 pub const UNAUTHORIZED: &str = "Websocket konsoli: HTTP 401";
 
+pub fn unauthorized() -> &'static str {
+    i18n::pick(UNAUTHORIZED, "Console websocket: HTTP 401")
+}
+
 /// Proxmox czeka na połączenie z konsolą 10 s.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 /// Proxmox odrzuca ramki powyżej 128 KiB i podzielone.
@@ -36,9 +40,12 @@ pub(crate) type Socket = WebSocketStream<TlsStream<TcpStream>>;
 /// TCP → TLS (`proxy.tls`) → `Upgrade` z nagłówkiem `Authorization`. Bez proxy i przekierowań,
 /// z limitem czasu. Błąd nazywa etap, bez adresu z biletem i bez tekstów bibliotek.
 pub(crate) async fn connect(proxy: &ConsoleProxy) -> Result<Socket, Error> {
-    timeout(CONNECT_TIMEOUT, open(proxy))
-        .await
-        .map_err(|_| failed("Konsola: przekroczony czas połączenia"))?
+    timeout(CONNECT_TIMEOUT, open(proxy)).await.map_err(|_| {
+        failed(i18n::pick(
+            "Konsola: przekroczony czas połączenia",
+            "Console: connection timed out",
+        ))
+    })?
 }
 
 fn failed(message: &str) -> Error {
@@ -48,21 +55,34 @@ fn failed(message: &str) -> Error {
 async fn open(proxy: &ConsoleProxy) -> Result<Socket, Error> {
     let tcp = TcpStream::connect((proxy.host.as_str(), proxy.port))
         .await
-        .map_err(|_| failed("Konsola: nie można się połączyć z serwerem"))?;
+        .map_err(|_| {
+            failed(i18n::pick(
+                "Konsola: nie można się połączyć z serwerem",
+                "Console: cannot connect to the server",
+            ))
+        })?;
     let _ = tcp.set_nodelay(true);
     let tls = TlsConnector::from(proxy.tls.clone())
         .connect(proxy.server_name.clone(), tcp)
         .await
         .map_err(|e| match pve::certificate_mismatch(&e) {
-            Some(_) => failed("Konsola: certyfikat serwera się zmienił"),
-            None => failed("Konsola: błąd TLS"),
+            Some(_) => failed(i18n::pick(
+                "Konsola: certyfikat serwera się zmienił",
+                "Console: server certificate has changed",
+            )),
+            None => failed(i18n::pick("Konsola: błąd TLS", "Console: TLS error")),
         })?;
     let host = if proxy.host.contains(':') {
         format!("[{}]:{}", proxy.host, proxy.port)
     } else {
         format!("{}:{}", proxy.host, proxy.port)
     };
-    let bad = || failed("Konsola: nieprawidłowe żądanie websocketu");
+    let bad = || {
+        failed(i18n::pick(
+            "Konsola: nieprawidłowe żądanie websocketu",
+            "Console: invalid websocket request",
+        ))
+    };
     let mut request = format!("wss://{host}{}", proxy.path.as_str())
         .into_client_request()
         .map_err(|_| bad())?;
@@ -75,10 +95,16 @@ async fn open(proxy: &ConsoleProxy) -> Result<Socket, Error> {
         .await
         .map_err(|e| match e {
             WsError::Http(answer) => match answer.status().as_u16() {
-                401 => failed(UNAUTHORIZED),
-                status => Error::Failed(format!("Websocket konsoli: HTTP {status}")),
+                401 => failed(unauthorized()),
+                status => Error::Failed(i18n::tr!(
+                    "Websocket konsoli: HTTP {status}",
+                    "Console websocket: HTTP {status}"
+                )),
             },
-            _ => failed("Konsola: nie udało się otworzyć websocketu"),
+            _ => failed(i18n::pick(
+                "Konsola: nie udało się otworzyć websocketu",
+                "Console: could not open the websocket",
+            )),
         })?;
     Ok(socket)
 }

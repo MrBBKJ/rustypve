@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { onDestroy } from 'svelte';
   import {
     serverAdd,
@@ -79,7 +80,7 @@
     if (busy || probing) return;
     error = '';
     if (initial && newAddress && !token.trim()) {
-      error = 'Nowy adres wymaga tokenu';
+      error = t('Nowy adres wymaga tokenu');
       return;
     }
     if (needsProbe && !probe) {
@@ -95,7 +96,7 @@
             result.fingerprint !== state.pinned
           ) {
             previous = state.pinned;
-            error = 'Inny certyfikat';
+            error = t('Inny certyfikat');
           }
         }
       } catch (e) {
@@ -150,12 +151,12 @@
   <div class="perm">
     <span class="lbl">{label}</span>
     <div class="seg" role="group" aria-label={label} {@attach slider}>
-      <button type="button" aria-pressed={value === 'full'} onclick={() => set('full')}>Pełne</button>
+      <button type="button" aria-pressed={value === 'full'} onclick={() => set('full')}>{t('Pełne')}</button>
       <button type="button" aria-pressed={value === 'view'} onclick={() => set('view')}>
-        Tylko podgląd
+        {t('Tylko podgląd')}
       </button>
     </div>
-    <div class="seg" role="group" aria-label="Wersja Proxmoxa" {@attach slider}>
+    <div class="seg" role="group" aria-label={t('Wersja Proxmoxa')} {@attach slider}>
       {#each [9, 8] as const as v (v)}
         <button type="button" aria-pressed={pve === v} onclick={() => (pve = v)}>PVE {v}</button>
       {/each}
@@ -166,12 +167,12 @@
 <form onsubmit={submit}>
   <fieldset disabled={busy || probing}>
     <label class="f">
-      <span>Nazwa</span>
+      <span>{t('Nazwa')}</span>
       <!-- svelte-ignore a11y_autofocus -->
       <input class="inp" bind:value={name} required maxlength="60" autofocus={!focusToken} />
     </label>
     <label class="f">
-      <span>Adres</span>
+      <span>{t('Adres')}</span>
       <input
         class="inp"
         bind:value={address}
@@ -183,7 +184,7 @@
       />
     </label>
     <label class="f">
-      <span>{initial ? 'Nowy token' : 'Token'}</span>
+      <span>{initial ? t('Nowy token') : t('Token')}</span>
       <!-- svelte-ignore a11y_autofocus -->
       <input
         class="inp"
@@ -191,7 +192,7 @@
         bind:value={token}
         oninput={() => (missing = null)}
         required={!initial}
-        placeholder="użytkownik@realm!nazwa=sekret"
+        placeholder={t('użytkownik@realm!nazwa=sekret')}
         autocomplete="off"
         spellcheck="false"
         autofocus={focusToken}
@@ -200,36 +201,36 @@
   </fieldset>
 
   {#if !initial && !probe}
-    {@render choice('Uprawnienia', access, (a) => (access = a))}
-    <ul class="chips" aria-label="Lista uprawnień">
+    {@render choice(t('Uprawnienia'), access, (a) => (access = a))}
+    <ul class="chips" aria-label={t('Lista uprawnień')}>
       {#each access === 'full' ? fullPrivileges(pve) : viewRoles(pve) as p (p)}<li>{p}</li>{/each}
     </ul>
-    <Commands label="Shell węzła" text={pveumCommands(access, { pve })} />
+    <Commands label={t('Shell węzła')} text={pveumCommands(access, { pve })} />
   {/if}
 
   {#if probe}
-    <p class="lbl">Adres</p>
+    <p class="lbl">{t('Adres')}</p>
     <code class="fp">{probe.address}</code>
     {#if previous}
-      <p class="lbl">Poprzedni odcisk SHA-256</p>
+      <p class="lbl">{t('Poprzedni odcisk SHA-256')}</p>
       <code class="fp">{previous}</code>
     {/if}
-    <p class="lbl">{previous ? 'Nowy odcisk SHA-256' : 'Odcisk certyfikatu SHA-256'}</p>
+    <p class="lbl">{previous ? t('Nowy odcisk SHA-256') : t('Odcisk certyfikatu SHA-256')}</p>
     <code class="fp">{probe.fingerprint}</code>
   {/if}
 
   {#if missing}
     <div role="alert">
-      <p class="lbl">Brakujące uprawnienia</p>
+      <p class="lbl">{t('Brakujące uprawnienia')}</p>
       <ul class="perms">
         {#each missing as m (m.privilege + m.path)}
           <li><b>{m.privilege}</b> {m.path}</li>
         {/each}
       </ul>
     </div>
-    {@render choice('Naprawa', repairAccess, (a) => (repairAccess = a))}
+    {@render choice(t('Naprawa'), repairAccess, (a) => (repairAccess = a))}
     <Commands
-      label={foreignToken(token) ? 'Nowy użytkownik i token' : 'Shell węzła'}
+      label={foreignToken(token) ? t('Nowy użytkownik i token') : t('Shell węzła')}
       text={pveumCommands(repairAccess, { repair: true, token, pve })}
     />
   {/if}
@@ -237,15 +238,15 @@
   {#if error}<p class="err" role="alert">{error}</p>{/if}
 
   <div class="ft">
-    {#if oncancel}<button type="button" class="btn" onclick={oncancel} disabled={busy}>Anuluj</button
+    {#if oncancel}<button type="button" class="btn" onclick={oncancel} disabled={busy}>{t('Anuluj')}</button
       >{/if}
     <button class="btn y" disabled={busy || probing}>
-      {#if probing}Łączenie…
-      {:else if busy}Zapisywanie…
-      {:else if missing}Zapisz mimo braków
-      {:else if needsProbe && !probe}Dalej
-      {:else if probe}Akceptuj i zapisz
-      {:else}Zapisz{/if}
+      {#if probing}{t('Łączenie…')}
+      {:else if busy}{t('Zapisywanie…')}
+      {:else if missing}{t('Zapisz mimo braków')}
+      {:else if needsProbe && !probe}{t('Dalej')}
+      {:else if probe}{t('Akceptuj i zapisz')}
+      {:else}{t('Zapisz')}{/if}
     </button>
   </div>
 </form>

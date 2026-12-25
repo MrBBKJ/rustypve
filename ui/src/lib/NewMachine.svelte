@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { onDestroy, untrack } from 'svelte';
   import {
     imagesList,
@@ -149,7 +150,7 @@
     const input = machine;
     const secret = lxc ? password : null;
     password = '';
-    const label = input.system.kind === 'lxc' ? 'Nowy kontener' : 'Nowa maszyna';
+    const label = input.system.kind === 'lxc' ? t('Nowy kontener') : t('Nowa maszyna');
     try {
       const { upid } = await machineCreate(id, at, input, secret);
       onclose();
@@ -160,7 +161,7 @@
       if ((err as CmdError).kind === 'unreachable') {
         onclose();
         imagesTouched.n++;
-        notify(`${label}, ${input.name}: wynik nieznany`, 'bad');
+        notify(t('{what}: wynik nieznany', { what: `${label}, ${input.name}` }), 'bad');
       } else error = message(err);
     }
   }
@@ -173,9 +174,9 @@
   </label>
 {/snippet}
 
-<Dialog title="Nowa maszyna" {busy} {onclose}>
+<Dialog title={t('Nowa maszyna')} {busy} {onclose}>
   <form onsubmit={submit}>
-    <div class="sys" role="group" aria-label="System">
+    <div class="sys" role="group" aria-label={t('System')}>
       {#each systems as s (s.id)}
         <button type="button" aria-pressed={system === s.id} onclick={() => choose(s.id)}>
           <Icon name={windowsSystem(s.id) ? 'win' : s.id === 'lxc' ? 'ct' : 'vm'} />{s.name}
@@ -184,13 +185,13 @@
     </div>
     <div class="two">
       <label class="f">
-        <span>Nazwa{#if name.trim() && !validName(name.trim())}<em>Litery, cyfry, myślnik</em>{/if}</span>
+        <span>{t('Nazwa')}{#if name.trim() && !validName(name.trim())}<em>{t('Litery, cyfry, myślnik')}</em>{/if}</span>
         <!-- svelte-ignore a11y_autofocus -->
         <input class="inp" bind:value={name} autofocus autocomplete="off" spellcheck="false" />
       </label>
       {#if app.servers.length > 1}
         <label class="f">
-          <span>Serwer</span>
+          <span>{t('Serwer')}</span>
           <select
           class="inp"
           value={serverId}
@@ -207,22 +208,22 @@
       {/if}
       {#if nodes.length > 1}
         <label class="f">
-          <span>Węzeł</span>
+          <span>{t('Węzeł')}</span>
           <select class="inp" value={node} onchange={(e) => (chosenNode = e.currentTarget.value)}>
             {#each nodes as n (n.name)}<option disabled={!n.online}>{n.name}</option>{/each}
           </select>
         </label>
       {/if}
       <label class="f">
-        <span>{lxc ? 'Szablon' : 'Obraz ISO'}</span>
+        <span>{lxc ? t('Szablon') : t('Obraz ISO')}</span>
         <select class="inp" value={image} onchange={(e) => (chosenImage = e.currentTarget.value)}>
           {#each images as i (i.volid)}<option value={i.volid}>{i.name}</option>{/each}
-          {#if !lxc}<option value="">Pusty napęd</option>{/if}
+          {#if !lxc}<option value="">{t('Pusty napęd')}</option>{/if}
         </select>
       </label>
       {#if lxc}
         <label class="f">
-          <span>Hasło root</span>
+          <span>{t('Hasło root')}</span>
           <input
             class="inp"
             type="password"
@@ -234,25 +235,25 @@
         </label>
       {/if}
       <label class="f">
-        <span>Magazyn</span>
+        <span>{t('Magazyn')}</span>
         <select class="inp" value={storage} onchange={(e) => (chosenStorage = e.currentTarget.value)}>
           {#each storages as s (s)}<option>{s}</option>{/each}
         </select>
       </label>
       <label class="f">
-        <span>Sieć</span>
+        <span>{t('Sieć')}</span>
         <select class="inp" value={bridge} onchange={(e) => (chosenBridge = e.currentTarget.value)}>
           {#each bridges as b (b)}<option>{b}</option>{/each}
         </select>
       </label>
-      {@render range('Procesor', draft.cores, 1, maxCores, 'vCPU', (n) => (cores = n))}
-      {@render range('Pamięć', draft.memory, 1, 64, 'GB', (n) => (memory = n))}
-      {@render range('Dysk', draft.disk, 8, 500, 'GB', (n) => (disk = n))}
+      {@render range(t('Procesor'), draft.cores, 1, maxCores, 'vCPU', (n) => (cores = n))}
+      {@render range(t('Pamięć'), draft.memory, 1, 64, 'GB', (n) => (memory = n))}
+      {@render range(t('Dysk'), draft.disk, 8, 500, 'GB', (n) => (disk = n))}
       {#if win}
         <label class="f">
-          <span>Sterowniki VirtIO</span>
+          <span>{t('Sterowniki VirtIO')}</span>
           <select class="inp" value={drivers} onchange={(e) => (chosenDrivers = e.currentTarget.value)}>
-            <option value="">Brak</option>
+            <option value="">{t('Brak')}</option>
             {#each images as i (i.volid)}<option value={i.volid}>{i.name}</option>{/each}
           </select>
         </label>
@@ -260,24 +261,24 @@
       <div>
         {#if win}
           <label class="sw">
-            <span>TPM 2.0 i Secure Boot</span>
+            <span>{t('TPM 2.0 i Secure Boot')}</span>
             <input type="checkbox" role="switch" bind:checked={tpm} />
           </label>
         {/if}
         <label class="sw">
-          <span>Uruchom po utworzeniu</span>
+          <span>{t('Uruchom po utworzeniu')}</span>
           <input type="checkbox" role="switch" bind:checked={run} />
         </label>
       </div>
     </div>
-    {#if !usable}<p class="err">Serwer nie odpowiada</p>{/if}
-    {#if missing}<p class="err">Brak uprawnienia: {missing.join(', ')}</p>{/if}
+    {#if !usable}<p class="err">{t('Serwer nie odpowiada')}</p>{/if}
+    {#if missing}<p class="err">{t('Brak uprawnienia: {names}', { names: missing.join(', ') })}</p>{/if}
     {#if loadError}<p class="err" role="alert">{loadError}</p>{/if}
     {#if error}<p class="err" role="alert">{error}</p>{/if}
     <div class="ft">
-      <button type="button" class="btn" disabled={busy} onclick={onclose}>Anuluj</button>
+      <button type="button" class="btn" disabled={busy} onclick={onclose}>{t('Anuluj')}</button>
       <button class="btn y" disabled={busy || !ready}>
-        {run ? 'Utwórz i uruchom' : 'Utwórz'}
+        {run ? t('Utwórz i uruchom') : t('Utwórz')}
       </button>
     </div>
   </form>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { onMount } from 'svelte';
   import { confirmPrepare, type Confirmation, type PowerAction } from './api.ts';
   import Dialog from './Dialog.svelte';
@@ -13,21 +14,18 @@
     onclose: () => void;
   } = $props();
 
-  const verbs: Partial<Record<PowerAction, string>> = {
-    reboot: 'Zrestartować',
-    shutdown: 'Wyłączyć',
-    suspend: 'Wstrzymać',
-    stop: 'Wymusić zatrzymanie',
+  // Całe pytanie jako jeden klucz: [jedna maszyna, wiele].
+  const questions: Partial<Record<PowerAction, [string, string]>> = {
+    reboot: [t('Zrestartować maszynę?'), t('Zrestartować maszyny?')],
+    shutdown: [t('Wyłączyć maszynę?'), t('Wyłączyć maszyny?')],
+    suspend: [t('Wstrzymać maszynę?'), t('Wstrzymać maszyny?')],
+    stop: [t('Wymusić zatrzymanie maszyny?'), t('Wymusić zatrzymanie maszyn?')],
   };
 
   let data = $state.raw<Confirmation | null>(null);
   let error = $state('');
 
-  const title = $derived.by(() => {
-    const one = request.targets.length === 1;
-    const what = request.action === 'stop' ? (one ? 'maszyny' : 'maszyn') : one ? 'maszynę' : 'maszyny';
-    return `${verbs[request.action]} ${what}?`;
-  });
+  const title = $derived(questions[request.action]?.[request.targets.length === 1 ? 0 : 1] ?? '');
 
   // Raz: odświeżenia maszyn nie mogą podmieniać potwierdzenia pod kursorem.
   onMount(() => {
@@ -63,11 +61,11 @@
   {:else if error}
     <p class="err" role="alert">{error}</p>
   {:else}
-    <p class="note" role="status"><span class="led w"></span>Wczytywanie…</p>
+    <p class="note" role="status"><span class="led w"></span>{t('Wczytywanie…')}</p>
   {/if}
   <div class="ft">
     <!-- svelte-ignore a11y_autofocus -->
-    <button class="btn" autofocus onclick={onclose}>Anuluj</button>
+    <button class="btn" autofocus onclick={onclose}>{t('Anuluj')}</button>
     <button class="btn d" disabled={!data} onclick={yes}>{actionName[request.action]}</button>
   </div>
 </Dialog>

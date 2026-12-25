@@ -196,7 +196,10 @@ impl Session {
         };
         let queued = self.shared.queued.load(Ordering::SeqCst);
         if queued + data.len() > MAX_INPUT {
-            return Err(Error::Failed("Zbyt dużo danych naraz".into()));
+            return Err(Error::Failed(i18n::tr!(
+                "Zbyt dużo danych naraz",
+                "Too much data at once"
+            )));
         }
         self.shared.queued.fetch_add(data.len(), Ordering::SeqCst);
         input.send(data).map_err(|_| Error::Gone)
@@ -221,7 +224,7 @@ pub fn open(
     sink: Sink,
 ) -> Result<Session, Error> {
     let runtime = tokio::runtime::Handle::try_current()
-        .map_err(|_| Error::Failed("Błąd wewnętrzny".into()))?;
+        .map_err(|_| Error::Failed(i18n::tr!("Błąd wewnętrzny", "Internal error")))?;
     let shared = Arc::new(Shared {
         waiting: Mutex::new(Waiting::Nothing),
         input: Mutex::new(None),
@@ -301,8 +304,8 @@ async fn connect(target: &Target, expected: Option<String>) -> Result<Connected,
         tokio::net::TcpStream::connect((target.host.as_str(), target.port)),
     )
     .await
-    .map_err(|_| "Serwer nie odpowiada".to_owned())?
-    .map_err(|e| format!("Nie można połączyć: {e}"))?;
+    .map_err(|_| i18n::tr!("Serwer nie odpowiada", "Server is not responding"))?
+    .map_err(|e| i18n::tr!("Nie można połączyć: {e}", "Cannot connect: {e}"))?;
     let _ = stream.set_nodelay(true);
     let seen = Arc::new(Mutex::new(None));
     let handler = Client {
@@ -316,12 +319,12 @@ async fn connect(target: &Target, expected: Option<String>) -> Result<Connected,
     let handshake = client::connect_stream(Arc::new(config), stream, handler);
     let result = timeout(STEP_TIMEOUT, handshake)
         .await
-        .map_err(|_| "Serwer nie odpowiada".to_owned())?;
+        .map_err(|_| i18n::tr!("Serwer nie odpowiada", "Server is not responding"))?;
     match result {
         Ok(handle) => Ok(Connected::Yes(handle)),
         Err(_) => match lock(&seen).take() {
             Some(seen) if expected.as_ref() != Some(&seen) => Ok(Connected::OtherKey(seen)),
-            _ => Err("Błąd połączenia SSH".into()),
+            _ => Err(i18n::tr!("Błąd połączenia SSH", "SSH connection error")),
         },
     }
 }
@@ -430,10 +433,16 @@ async fn answer<T>(
     let waiting = async {
         loop {
             tokio::select! {
-                value = &mut reply => return value.map_err(|_| "Sesja przerwana".to_owned()),
+                value = &mut reply => return value.map_err(|_| i18n::tr!(
+                    "Sesja przerwana",
+                    "Session aborted",
+                )),
                 () = sleep(Duration::from_millis(200)) => {
                     if handle.is_closed() {
-                        return Err("Serwer zamknął połączenie".to_owned());
+                        return Err(i18n::tr!(
+                            "Serwer zamknął połączenie",
+                            "The server closed the connection",
+                        ));
                     }
                 }
             }
@@ -441,7 +450,7 @@ async fn answer<T>(
     };
     timeout(ANSWER_TIMEOUT, waiting)
         .await
-        .map_err(|_| "Upłynął czas na odpowiedź".to_owned())?
+        .map_err(|_| i18n::tr!("Upłynął czas na odpowiedź", "Timed out waiting for a reply"))?
 }
 
 /// Łączy, pokazując klucz do zatwierdzenia. `secret` wraca tylko przy zgodnym `pinned`.
@@ -465,14 +474,19 @@ async fn trusted(
                 });
                 timeout(ANSWER_TIMEOUT, reply)
                     .await
-                    .map_err(|_| "Upłynął czas na odpowiedź".to_owned())?
-                    .map_err(|_| "Sesja przerwana".to_owned())?;
+                    .map_err(|_| {
+                        i18n::tr!("Upłynął czas na odpowiedź", "Timed out waiting for a reply")
+                    })?
+                    .map_err(|_| i18n::tr!("Sesja przerwana", "Session aborted"))?;
                 expected = Some(seen);
                 shared.state(State::Connecting);
             }
         }
     }
-    Err("Klucz hosta ciągle się zmienia".into())
+    Err(i18n::tr!(
+        "Klucz hosta ciągle się zmienia",
+        "The host key keeps changing"
+    ))
 }
 
 async fn login(
@@ -503,17 +517,28 @@ async fn login(
         };
         let result = timeout(STEP_TIMEOUT, attempt(handle, user, credential))
             .await
-            .map_err(|_| "Serwer nie odpowiada".to_owned())?
-            .map_err(|_| "Serwer zamknął połączenie".to_owned())?;
+            .map_err(|_| i18n::tr!("Serwer nie odpowiada", "Server is not responding"))?
+            .map_err(|_| {
+                i18n::tr!(
+                    "Serwer zamknął połączenie",
+                    "The server closed the connection"
+                )
+            })?;
         match result {
             Outcome::In => return Ok(()),
             Outcome::SecondFactor => {
-                return Err("Serwer wymaga drugiego składnika logowania".into());
+                return Err(i18n::tr!(
+                    "Serwer wymaga drugiego składnika logowania",
+                    "The server requires a second login factor"
+                ));
             }
             Outcome::Rejected => failures += 1,
         }
         if failures >= MAX_ATTEMPTS {
-            return Err("Zbyt wiele nieudanych prób logowania".into());
+            return Err(i18n::tr!(
+                "Zbyt wiele nieudanych prób logowania",
+                "Too many failed login attempts"
+            ));
         }
     }
 }
@@ -545,8 +570,13 @@ async fn session(
     };
     let channel = timeout(STEP_TIMEOUT, shell)
         .await
-        .map_err(|_| "Serwer nie odpowiada".to_owned())?
-        .map_err(|_| "Serwer nie otworzył terminala".to_owned())?;
+        .map_err(|_| i18n::tr!("Serwer nie odpowiada", "Server is not responding"))?
+        .map_err(|_| {
+            i18n::tr!(
+                "Serwer nie otworzył terminala",
+                "The server did not open a terminal"
+            )
+        })?;
     let (read, write) = channel.split();
 
     let (input, typed) = mpsc::unbounded_channel();
@@ -626,9 +656,15 @@ async fn output(shared: &Shared, mut read: ChannelReadHalf) -> Result<(), String
                 Some(ChannelMsg::ExitStatus { .. } | ChannelMsg::ExitSignal { .. }) => {
                     exited = true;
                 }
-                Some(ChannelMsg::Failure) => break Err("Serwer nie otworzył terminala".to_owned()),
+                Some(ChannelMsg::Failure) => break Err(i18n::tr!(
+                    "Serwer nie otworzył terminala",
+                    "The server did not open a terminal",
+                )),
                 Some(ChannelMsg::Close) | None if exited => break Ok(()),
-                Some(ChannelMsg::Close) | None => break Err("Połączenie przerwane".to_owned()),
+                Some(ChannelMsg::Close) | None => break Err(i18n::tr!(
+                    "Połączenie przerwane",
+                    "Connection lost",
+                )),
                 Some(_) => {}
             },
             () = sleep_until(due), if !batch.is_empty() => flush(&mut batch),

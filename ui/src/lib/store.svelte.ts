@@ -1,3 +1,4 @@
+import { t } from './i18n.ts';
 import {
   appLog,
   backupCreate,
@@ -175,7 +176,7 @@ export function connect(m: Machine) {
 
 export function nodeShell(serverId: string, node: string, update: boolean) {
   const name = app.servers.find((x) => x.id === serverId)?.name ?? '';
-  const what = update ? 'Aktualizacja' : 'Powłoka';
+  const what = update ? t('Aktualizacja') : t('Powłoka');
   ui.ssh = { target: { kind: 'node', serverId, node }, update, title: `${what}: ${name === node ? node : `${node}, ${name}`}` };
 }
 
@@ -272,8 +273,8 @@ export function settleAll() {
     for (const error of s.settle(app, p)) notify(error, 'bad');
     if (p.items.length) return true;
     dismiss(p.id);
-    const warned = p.warned ? ' z ostrzeżeniami' : '';
-    const end = p.queued ? 'zlecone HA' : `gotowe${warned}`;
+    const done = p.warned ? t('gotowe z ostrzeżeniami') : t('gotowe');
+    const end = p.queued ? t('zlecone HA') : done;
     if (!p.failed) notify(`${p.label} ${end}: ${s.who(p.names)}`, 'ok');
     return false;
   });
@@ -310,11 +311,11 @@ export async function track(
   nullDone = false,
 ): Promise<CmdError | null> {
   const keys = targets.map((t) => s.key(t.serverId, t.vmid));
-  if (keys.some((k) => sending[k])) return { kind: 'busy', message: 'Maszyna zajęta' };
+  if (keys.some((k) => sending[k])) return { kind: 'busy', message: t('Maszyna zajęta') };
   for (const k of keys) sending[k] = true;
   const name = (t: MachineRef) => app.machines[s.key(t.serverId, t.vmid)]?.name ?? String(t.vmid);
   const names = targets.map(name);
-  const text = (e: CmdError) => (e.kind === 'unreachable' ? 'wynik nieznany' : e.message);
+  const text = (e: CmdError) => (e.kind === 'unreachable' ? t('wynik nieznany') : e.message);
   const p: s.Pending = {
     id: notify(`${label}: ${s.who(names)}`, 'wait'),
     label,
@@ -328,7 +329,7 @@ export async function track(
       if (r.error || (!r.upid && !nullDone)) {
         p.failed = true;
         first ??= r.error;
-        notify(`${label}, ${name(r)}: ${r.error ? text(r.error) : 'wynik nieznany'}`, 'bad');
+        notify(`${label}, ${name(r)}: ${r.error ? text(r.error) : t('wynik nieznany')}`, 'bad');
       } else if (r.upid) {
         p.items.push({ serverId: r.serverId, upid: r.upid, name: name(r) });
       }
@@ -396,12 +397,12 @@ export async function snapshot(targets: MachineRef[], bulk = false) {
         )
       : [];
   const name = s.snapName(new Date(), taken);
-  await track('Snapshot', targets, () => snapCreate(targets, name));
+  await track(t('Snapshot'), targets, () => snapCreate(targets, name));
 }
 
 export function runBackup(targets: MachineRef[], bulk = false) {
   if (bulk) ui.picked = {};
-  return track('Kopia', targets, () => backupCreate(targets));
+  return track(t('Kopia'), targets, () => backupCreate(targets));
 }
 
 /** Gdzie magazyn nie jest wybrany, a jest ich kilka: najpierw okno. */
@@ -438,10 +439,10 @@ function uploadProgress(e: UploadProgress) {
   const before = uploads[e.id]?.state.kind;
   s.applyUpload(uploads, e);
   if (before && before !== 'sending') return;
-  if (e.state.kind === 'failed') notify(`Wgrywanie, ${e.name}: ${e.state.message}`, 'bad');
+  if (e.state.kind === 'failed') notify(t('Wgrywanie, {name}: {error}', { name: e.name, error: e.state.message }), 'bad');
   else if (e.state.kind === 'done') {
     const { upid } = e.state;
-    void trackJob('Wgrywanie', e.name, e.serverId, async () => upid);
+    void trackJob(t('Wgrywanie'), e.name, e.serverId, async () => upid);
   }
 }
 
@@ -468,7 +469,7 @@ export async function trackJob(
   } catch (e) {
     dismiss(p.id);
     const error = e as CmdError;
-    const text = error.kind === 'unreachable' ? 'wynik nieznany' : message(error);
+    const text = error.kind === 'unreachable' ? t('wynik nieznany') : message(error);
     notify(`${label}, ${name}: ${text}`, 'bad');
     return error;
   } finally {

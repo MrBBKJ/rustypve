@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { onDestroy } from 'svelte';
   import type { ConsoleAnswer } from './api.ts';
   import Dialog from './Dialog.svelte';
@@ -61,26 +62,26 @@
 </script>
 
 <Dialog {title} narrow onclose={oncancel}>
-  {#if auth.rejected}<p class="err" role="alert">Odrzucone</p>{/if}
+  {#if auth.rejected}<p class="err" role="alert">{t('Odrzucone')}</p>{/if}
   <form onsubmit={withPassword}>
     <label class="f">
-      <span>Hasło</span>
+      <span>{t('Hasło')}</span>
       <!-- svelte-ignore a11y_autofocus -->
       <input class="inp" type="password" bind:this={password} autocomplete="off" autofocus />
     </label>
-    <button class="btn y" disabled={busy}>Zaloguj</button>
+    <button class="btn y" disabled={busy}>{t('Zaloguj')}</button>
   </form>
   <hr />
   <form onsubmit={withKey}>
     <label class="f">
-      <span>Hasło klucza</span>
+      <span>{t('Hasło klucza')}</span>
       <input class="inp" type="password" bind:this={passphrase} autocomplete="off" />
     </label>
-    <button class="btn" disabled={busy}>Plik klucza</button>
+    <button class="btn" disabled={busy}>{t('Plik klucza')}</button>
   </form>
-  <label class="sw"><span>Zapamiętaj</span><input type="checkbox" bind:checked={remember} /></label>
+  <label class="sw"><span>{t('Zapamiętaj')}</span><input type="checkbox" bind:checked={remember} /></label>
   {#if error}<p class="err" role="alert">{error}</p>{/if}
   <div class="ft">
-    <button class="btn" onclick={oncancel}>Anuluj</button>
+    <button class="btn" onclick={oncancel}>{t('Anuluj')}</button>
   </div>
 </Dialog>

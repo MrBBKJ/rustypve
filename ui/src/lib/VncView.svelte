@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { onMount } from 'svelte';
   import { consoleClose, vncAck, vncInput, vncOpen, type ConsoleState, type VncInput } from './api.ts';
   import { desktopPoint, fit, startVnc, type Frame } from './vnc.ts';
@@ -39,7 +40,7 @@
     new Promise<Uint8Array>((done, fail) =>
       canvas.toBlob(async (blob) => {
         if (blob) done(new Uint8Array(await blob.arrayBuffer()));
-        else fail(new Error('Nie udało się zrobić zrzutu'));
+        else fail(new Error(t('Nie udało się zrobić zrzutu')));
       }, 'image/png'),
     );
 

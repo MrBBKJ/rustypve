@@ -21,8 +21,21 @@ use crate::ws::{self, Socket};
 /// Komunikat, po którym aplikacja dopisuje, że token może nie mieć dostępu do konsol.
 pub const LOGIN_FAILED: &str = "Logowanie terminala nieudane";
 const LOST: &str = "Połączenie z konsolą zerwane";
-/// Koniec zaraz po `OK`, bez żadnego wyjścia.
 const EMPTY: &str = "Połączenie z konsolą zerwane (kontener mógł zostać wyłączony)";
+
+pub fn login_failed() -> &'static str {
+    i18n::pick(LOGIN_FAILED, "Terminal login failed")
+}
+fn lost() -> &'static str {
+    i18n::pick(LOST, "Console connection lost")
+}
+/// Koniec zaraz po `OK`, bez żadnego wyjścia.
+fn empty() -> &'static str {
+    i18n::pick(
+        EMPTY,
+        "Console connection lost (the container may have been turned off)",
+    )
+}
 
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(15);
 const PING: Duration = Duration::from_secs(30);
@@ -55,7 +68,10 @@ impl Session {
         let data = Zeroizing::new(data);
         if self.queued.fetch_add(data.len(), Ordering::AcqRel) + data.len() > MAX_INPUT {
             self.queued.fetch_sub(data.len(), Ordering::AcqRel);
-            return Err(Error::Failed("Zbyt dużo danych naraz".into()));
+            return Err(Error::Failed(i18n::tr!(
+                "Zbyt dużo danych naraz",
+                "Too much data at once"
+            )));
         }
         self.send(Command::Input(data))
     }
@@ -94,7 +110,7 @@ pub fn open(proxy: ConsoleProxy, size: Size, sink: Sink) -> Result<Session, Erro
 async fn send(socket: &mut Socket, data: Vec<u8>) -> Result<(), Error> {
     match timeout(STUCK, socket.send(Message::binary(data))).await {
         Ok(Ok(())) => Ok(()),
-        _ => Err(Error::Failed(LOST.into())),
+        _ => Err(Error::Failed(lost().into())),
     }
 }
 
@@ -112,7 +128,7 @@ async fn receive(socket: &mut Socket) -> Option<Vec<u8>> {
 
 /// Wysyła bilet i czeka na `OK`; oddaje to, co przyszło za nim.
 async fn login(socket: &mut Socket, proxy: &ConsoleProxy) -> Result<Vec<u8>, Error> {
-    let failed = || Error::Failed(LOGIN_FAILED.into());
+    let failed = || Error::Failed(login_failed().into());
     let line = format!("{}:{}\n", proxy.user, proxy.secret.as_str());
     send(socket, line.into_bytes()).await?;
     let mut answer = Vec::new();
@@ -139,7 +155,12 @@ async fn run(
     let mut socket = ws::connect(&proxy).await?;
     let mut output = timeout(LOGIN_TIMEOUT, login(&mut socket, &proxy))
         .await
-        .map_err(|_| Error::Failed("Logowanie terminala: serwer nie odpowiada".into()))??;
+        .map_err(|_| {
+            Error::Failed(i18n::tr!(
+                "Logowanie terminala: serwer nie odpowiada",
+                "Terminal login: server is not responding"
+            ))
+        })??;
     drop(proxy);
     send(&mut socket, resized(size)).await?;
     sink(Output::State(State::Open));
@@ -152,7 +173,7 @@ async fn run(
                 Some(data) => output.extend(data),
                 // Koniec powłoki i zerwanie wyglądają tak samo.
                 None => {
-                    let message = if shown || !output.is_empty() { LOST } else { EMPTY };
+                    let message = if shown || !output.is_empty() { lost() } else { empty() };
                     break Err(Error::Failed(message.into()));
                 }
             },

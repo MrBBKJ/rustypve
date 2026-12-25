@@ -1,4 +1,5 @@
 // Sesja VNC bez DOM-u i bez `api.ts` (tylko typy): funkcje Tauri dostaje z zewnątrz.
+import { t } from './i18n.ts';
 import type { ConsoleMessage, ConsoleState, VncInput } from './api.ts';
 
 export type VncApi = {
@@ -102,7 +103,7 @@ export function startVnc(
     /** Błąd (np. za długi tekst) wraca do wywołującego. */
     async paste(text: string) {
       // Tekst zostaje w oknie.
-      if (closed || !open) throw new Error('Rozłączono');
+      if (closed || !open) throw new Error(t('Rozłączono'));
       await flush();
       const sent = chain.then(async () =>
         api.input(await id, [{ kind: 'text', text: text.replace(/\r\n?/g, '\n') }]),

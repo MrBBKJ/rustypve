@@ -55,11 +55,14 @@ impl Server {
     fn occupied(&self, guest: &Guest) -> Option<CmdError> {
         if !self.online() {
             return Some(CmdError::Unreachable {
-                message: "Serwer nie odpowiada".into(),
+                message: i18n::tr!("Serwer nie odpowiada", "Server is not responding"),
             });
         }
         if guest.status == GuestStatus::Unknown {
-            return Some(invalid("Akcja niedostępna"));
+            return Some(invalid(i18n::pick(
+                "Akcja niedostępna",
+                "Action unavailable",
+            )));
         }
         let working = guest.lock.is_some()
             || self.sending.contains(&guest.vmid)
@@ -87,7 +90,10 @@ impl Server {
             _ => true,
         };
         if !fits {
-            return Some(invalid("Akcja niedostępna"));
+            return Some(invalid(i18n::pick(
+                "Akcja niedostępna",
+                "Action unavailable",
+            )));
         }
         let missing = self.missing_for(guest, action);
         (!missing.is_empty()).then(|| forbidden(&missing))
@@ -221,13 +227,17 @@ impl Claim {
     fn ready(&self) -> Res<()> {
         let mut state = lock(&self.core.state);
         let why = match Core::current(&mut state, &self.server_id, self.generation) {
-            None => "Serwer się zmienił",
-            Some((_, server)) if !server.online() => "Serwer nie odpowiada",
-            _ if self.until.is_some_and(|u| u <= Instant::now()) => "Potwierdzenie przeterminowane",
+            None => i18n::pick("Serwer się zmienił", "The server has changed"),
+            Some((_, server)) if !server.online() => {
+                i18n::pick("Serwer nie odpowiada", "Server is not responding")
+            }
+            _ if self.until.is_some_and(|u| u <= Instant::now()) => {
+                i18n::pick("Potwierdzenie przeterminowane", "Confirmation expired")
+            }
             _ => return Ok(()),
         };
         Err(CmdError::Other {
-            message: format!("{why}, nie wysłano"),
+            message: i18n::tr!("{why}, nie wysłano", "{why}, not sent"),
         })
     }
 
@@ -302,7 +312,10 @@ impl Claim {
             }
             if Instant::now() >= until {
                 return Err(CmdError::Unreachable {
-                    message: "Zadanie bez wyniku w wyznaczonym czasie".into(),
+                    message: i18n::tr!(
+                        "Zadanie bez wyniku w wyznaczonym czasie",
+                        "The task did not finish in time"
+                    ),
                 });
             }
             std::thread::sleep(self.core.timing.task);
@@ -424,13 +437,13 @@ fn needs(action: &DangerAction) -> ManageAction {
 fn what(action: &DangerAction) -> &'static str {
     use DangerAction as D;
     match action {
-        D::SnapshotRollback { .. } => "Przywracanie snapshotu",
-        D::SnapshotDelete { .. } => "Usuwanie snapshotu",
-        D::BackupRestore { .. } => "Przywracanie kopii",
-        D::BackupDelete { .. } => "Usuwanie kopii",
-        D::MachineDelete => "Usuwanie",
-        D::MachineTemplate => "Zamiana w szablon",
-        D::MachineMigrate { .. } => "Migracja",
+        D::SnapshotRollback { .. } => i18n::pick("Przywracanie snapshotu", "Snapshot rollback"),
+        D::SnapshotDelete { .. } => i18n::pick("Usuwanie snapshotu", "Snapshot deletion"),
+        D::BackupRestore { .. } => i18n::pick("Przywracanie kopii", "Backup restore"),
+        D::BackupDelete { .. } => i18n::pick("Usuwanie kopii", "Backup deletion"),
+        D::MachineDelete => i18n::pick("Usuwanie", "Deletion"),
+        D::MachineTemplate => i18n::pick("Zamiana w szablon", "Conversion to template"),
+        D::MachineMigrate { .. } => i18n::pick("Migracja", "Migration"),
     }
 }
 
@@ -439,10 +452,13 @@ fn check_action(action: &DangerAction) -> Res<()> {
     use DangerAction as D;
     match action {
         D::SnapshotRollback { name } | D::SnapshotDelete { name } if !pve::is_snapshot(name) => {
-            Err(invalid("Nieprawidłowa nazwa snapshotu"))
+            Err(invalid(i18n::pick(
+                "Nieprawidłowa nazwa snapshotu",
+                "Invalid snapshot name",
+            )))
         }
         D::BackupRestore { volid } | D::BackupDelete { volid } if !volid.contains(':') => {
-            Err(invalid("Nieprawidłowa kopia"))
+            Err(invalid(i18n::pick("Nieprawidłowa kopia", "Invalid backup")))
         }
         _ => Ok(()),
     }
@@ -516,13 +532,16 @@ impl Subject {
             let found = self.client.backups(node, storage)?;
             if let Some(backup) = found.into_iter().find(|b| b.volid == volid) {
                 if backup.vmid != self.vmid || backup.kind != self.kind {
-                    return Err(invalid("Kopia innej maszyny"));
+                    return Err(invalid(i18n::pick(
+                        "Kopia innej maszyny",
+                        "Backup of another machine",
+                    )));
                 }
                 return Ok((node.clone(), backup));
             }
         }
         Err(CmdError::NotFound {
-            message: "Nie ma takiej kopii".into(),
+            message: i18n::tr!("Nie ma takiej kopii", "No such backup"),
         })
     }
 
@@ -531,7 +550,7 @@ impl Subject {
         let fresh = client.guest_name(&self.node, self.kind, self.vmid)?;
         if fresh != self.name {
             return Err(CmdError::Confirm {
-                message: "Maszyna się zmieniła".into(),
+                message: i18n::tr!("Maszyna się zmieniła", "The machine has changed"),
             });
         }
         Ok(())
@@ -545,7 +564,10 @@ impl Subject {
         let unprotected = || -> Res<pve::GuestConfig> {
             let config = self.client.config(node, kind, vmid)?;
             if config.protection {
-                return Err(invalid("Maszyna ma blokadę usunięcia"));
+                return Err(invalid(i18n::pick(
+                    "Maszyna ma blokadę usunięcia",
+                    "The machine is protected from deletion",
+                )));
             }
             Ok(config)
         };
@@ -566,14 +588,20 @@ impl Subject {
                 checked.running = !stopped()?;
                 if checked.running && !self.may_stop {
                     return Err(CmdError::Forbidden {
-                        message: "Brak uprawnienia do zatrzymania maszyny".into(),
+                        message: i18n::tr!(
+                            "Brak uprawnienia do zatrzymania maszyny",
+                            "No permission to stop the machine"
+                        ),
                     });
                 }
             }
             D::BackupDelete { volid } => {
                 let (node, backup) = self.backup(volid)?;
                 if backup.protected {
-                    return Err(invalid("Kopia jest chroniona"));
+                    return Err(invalid(i18n::pick(
+                        "Kopia jest chroniona",
+                        "The backup is protected",
+                    )));
                 }
                 checked.node = node;
                 checked.backup = Some(shown(backup));
@@ -581,7 +609,10 @@ impl Subject {
             D::MachineMigrate { target, running } => {
                 checked.running = !stopped()?;
                 if checked.running != *running {
-                    return Err(invalid("Stan maszyny się zmienił"));
+                    return Err(invalid(i18n::pick(
+                        "Stan maszyny się zmienił",
+                        "The machine state has changed",
+                    )));
                 }
                 let place = self.place.as_ref().ok_or_else(not_found)?;
                 let facts = place.facts(&self.client)?;
@@ -593,7 +624,10 @@ impl Subject {
                     unprotected()?;
                 }
                 if !stopped()? {
-                    return Err(invalid("Najpierw zatrzymaj maszynę"));
+                    return Err(invalid(i18n::pick(
+                        "Najpierw zatrzymaj maszynę",
+                        "Stop the machine first",
+                    )));
                 }
             }
         }
@@ -715,22 +749,30 @@ impl Core {
         ram: bool,
     ) -> Res<Vec<PowerResult>> {
         if !pve::is_snapshot(&name) {
-            return Err(invalid("Nieprawidłowa nazwa snapshotu"));
+            return Err(invalid(i18n::pick(
+                "Nieprawidłowa nazwa snapshotu",
+                "Invalid snapshot name",
+            )));
         }
-        self.bulk("Snapshot", ManageAction::Snapshot, &targets, |claim| {
-            claim.post(|client| {
-                client
-                    .snapshot_create(
-                        &claim.node,
-                        claim.kind,
-                        claim.vmid,
-                        &name,
-                        &description,
-                        ram,
-                    )
-                    .map(Some)
-            })
-        })
+        self.bulk(
+            i18n::pick("Snapshot", "Snapshot"),
+            ManageAction::Snapshot,
+            &targets,
+            |claim| {
+                claim.post(|client| {
+                    client
+                        .snapshot_create(
+                            &claim.node,
+                            claim.kind,
+                            claim.vmid,
+                            &name,
+                            &description,
+                            ram,
+                        )
+                        .map(Some)
+                })
+            },
+        )
     }
 
     pub fn backup_list(&self, server_id: String) -> Res<Vec<Backup>> {
@@ -742,7 +784,10 @@ impl Core {
         let mut found = from_storages(&target, &storages, Client::backups)?;
         if found.is_empty() && blind && !storages.is_empty() {
             return Err(CmdError::Forbidden {
-                message: "Brak uprawnień do kopii (VM.Backup)".into(),
+                message: i18n::tr!(
+                    "Brak uprawnień do kopii (VM.Backup)",
+                    "No backup permission (VM.Backup)"
+                ),
             });
         }
         found.sort_by(|a, b| (b.time, &a.volid).cmp(&(a.time, &b.volid)));
@@ -769,7 +814,10 @@ impl Core {
             let state = lock(&self.state);
             let i = state.index(&server_id)?;
             if !backup_storages(&state.servers[i]).contains(&storage) {
-                return Err(invalid("Nie ma takiego magazynu"));
+                return Err(invalid(i18n::pick(
+                    "Nie ma takiego magazynu",
+                    "No such storage",
+                )));
             }
             let mut entries = state.entries();
             entries[i].backup_storage = Some(storage.clone());
@@ -782,22 +830,29 @@ impl Core {
     }
 
     pub fn backup_create(self: &Arc<Self>, targets: Vec<MachineRef>) -> Res<Vec<PowerResult>> {
-        self.bulk("Kopia", ManageAction::Backup, &targets, |claim| {
-            let chosen = self.backup_storage_get(claim.server_id.clone())?;
-            let only = match &chosen.available[..] {
-                [only] => Some(only.clone()),
-                _ => None,
-            };
-            let storage = chosen
-                .selected
-                .or(only)
-                .ok_or_else(|| invalid("Wybierz magazyn kopii"))?;
-            claim.post(|client| {
-                client
-                    .backup_create(&claim.node, claim.vmid, &storage)
-                    .map(Some)
-            })
-        })
+        self.bulk(
+            i18n::pick("Kopia", "Backup"),
+            ManageAction::Backup,
+            &targets,
+            |claim| {
+                let chosen = self.backup_storage_get(claim.server_id.clone())?;
+                let only = match &chosen.available[..] {
+                    [only] => Some(only.clone()),
+                    _ => None,
+                };
+                let storage = chosen.selected.or(only).ok_or_else(|| {
+                    invalid(i18n::pick(
+                        "Wybierz magazyn kopii",
+                        "Choose a backup storage",
+                    ))
+                })?;
+                claim.post(|client| {
+                    client
+                        .backup_create(&claim.node, claim.vmid, &storage)
+                        .map(Some)
+                })
+            },
+        )
     }
 
     pub fn machine_config(&self, server_id: String, vmid: u32) -> Res<EditConfig> {
@@ -826,7 +881,7 @@ impl Core {
         }
         let mut disks = BTreeSet::new();
         if !resize.iter().all(|r| r.size > 0 && disks.insert(&r.disk)) {
-            return Err(invalid("Nieprawidłowe dyski"));
+            return Err(invalid(i18n::pick("Nieprawidłowe dyski", "Invalid disks")));
         }
         let claim = self.claim(
             &mut lock(&self.state),
@@ -837,7 +892,10 @@ impl Core {
         )?;
         let (client, node, kind) = (&claim.client, claim.node.as_str(), claim.kind);
         if !pve::valid_changes(kind, &changes) {
-            return Err(invalid("Nieprawidłowe zmiany"));
+            return Err(invalid(i18n::pick(
+                "Nieprawidłowe zmiany",
+                "Invalid changes",
+            )));
         }
         if !resize.is_empty() {
             // Dyski sprawdzone, zanim cokolwiek się zapisze.
@@ -850,7 +908,10 @@ impl Core {
                 disk.is_some_and(|d| d.size.is_none_or(|size| r.size > size))
             });
             if !grows {
-                return Err(invalid("Dysk można tylko powiększyć"));
+                return Err(invalid(i18n::pick(
+                    "Dysk można tylko powiększyć",
+                    "A disk can only be enlarged",
+                )));
             }
         }
         let mut upid = None;
@@ -884,8 +945,9 @@ impl Core {
                 Ok(next) => upid = next,
                 Err(error) if !saved => return Err(error),
                 Err(error) => {
-                    let message = format!(
+                    let message = i18n::tr!(
                         "Konfiguracja zapisana, dysk {}: {}",
+                        "Configuration saved, disk {}: {}",
                         disk.disk,
                         error.message()
                     );
@@ -900,9 +962,9 @@ impl Core {
         self.log_machine(
             LogLevel::Info,
             &server_id,
-            "Zmiana konfiguracji",
+            i18n::pick("Zmiana konfiguracji", "Configuration change"),
             vmid,
-            "wysłano",
+            i18n::pick("wysłano", "sent"),
         );
         Ok(upid)
     }
@@ -925,7 +987,7 @@ impl Core {
         name: String,
     ) -> Res<Option<String>> {
         if !pve::is_dns_name(&name) {
-            return Err(invalid("Nieprawidłowa nazwa"));
+            return Err(invalid(i18n::pick("Nieprawidłowa nazwa", "Invalid name")));
         }
         let claim = self.claim(
             &mut lock(&self.state),
@@ -941,7 +1003,13 @@ impl Core {
                 .clone_guest(&claim.node, claim.kind, vmid, newid, &name)
                 .map(Some)
         })?;
-        self.log_machine(LogLevel::Info, &server_id, "Klonowanie", vmid, "wysłano");
+        self.log_machine(
+            LogLevel::Info,
+            &server_id,
+            i18n::pick("Klonowanie", "Cloning"),
+            vmid,
+            i18n::pick("wysłano", "sent"),
+        );
         Ok(upid)
     }
 
@@ -955,7 +1023,10 @@ impl Core {
         // Kopie z niedostępnego magazynu też zajmują numery.
         if let Some(storage) = unread {
             return Err(CmdError::Other {
-                message: format!("Nie odczytano kopii z {storage}"),
+                message: i18n::tr!(
+                    "Nie odczytano kopii z {storage}",
+                    "Could not read backups from {storage}"
+                ),
             });
         }
         let mut taken = BTreeSet::new();
@@ -963,7 +1034,10 @@ impl Core {
             // Bez odczytu nie wiadomo, czego unikać: nie klonuje się.
             let found = target.gate.run(|| target.client.backups(node, storage));
             let found = found.map_err(|error| CmdError::Other {
-                message: format!("Nie odczytano kopii z {storage}: {error}"),
+                message: i18n::tr!(
+                    "Nie odczytano kopii z {storage}: {error}",
+                    "Could not read backups from {storage}: {error}"
+                ),
             })?;
             taken.extend(found.into_iter().map(|b| b.vmid));
         }
@@ -974,7 +1048,7 @@ impl Core {
             }
         }
         Err(CmdError::Other {
-            message: "Brak wolnego numeru".into(),
+            message: i18n::tr!("Brak wolnego numeru", "No free ID"),
         })
     }
 
@@ -1057,7 +1131,10 @@ impl Core {
         let checked = subject.check(&action)?;
         if checked.disks != disks {
             return Err(CmdError::Confirm {
-                message: "Dyski maszyny się zmieniły".into(),
+                message: i18n::tr!(
+                    "Dyski maszyny się zmieniły",
+                    "The machine disks have changed"
+                ),
             });
         }
         let upid = perform(&mut claim, &subject, &action, &checked)?;
@@ -1066,7 +1143,7 @@ impl Core {
             &target.server_id,
             what(&action),
             target.vmid,
-            "wysłano",
+            i18n::pick("wysłano", "sent"),
         );
         Ok(upid)
     }
@@ -1121,7 +1198,10 @@ fn perform(
                 claim.post(|client| client.power(node, kind, vmid, PowerAction::Stop).map(Some))?;
             let Some(stop) = stop else {
                 return Err(CmdError::Other {
-                    message: "Nie zatrzymano maszyny, nie przywrócono".into(),
+                    message: i18n::tr!(
+                        "Nie zatrzymano maszyny, nie przywrócono",
+                        "The machine was not stopped, nothing restored"
+                    ),
                 });
             };
             // Zatrzymanie wysłane w terminie: dalej termin potwierdzenia nie może zostawić
@@ -1130,7 +1210,11 @@ fn perform(
             claim
                 .wait(&stop, Instant::now() + TASK_WAIT)
                 .map_err(|error| CmdError::Other {
-                    message: format!("Zatrzymanie: {}; kopii nie przywrócono", error.message()),
+                    message: i18n::tr!(
+                        "Zatrzymanie: {}; kopii nie przywrócono",
+                        "Stop: {}; backup not restored",
+                        error.message()
+                    ),
                 })?;
             // Jedno zerwane zapytanie nie zostawia maszyny wyłączonej.
             let mut same = subject.same_name(&claim.live());
@@ -1143,7 +1227,11 @@ fn perform(
             }
             same.and_then(|()| claim.ready())
                 .map_err(|error| CmdError::Other {
-                    message: format!("Maszyna zatrzymana, nie przywrócono: {}", error.message()),
+                    message: i18n::tr!(
+                        "Maszyna zatrzymana, nie przywrócono: {}",
+                        "Machine stopped, not restored: {}",
+                        error.message()
+                    ),
                 })?;
             restore(claim)
         }

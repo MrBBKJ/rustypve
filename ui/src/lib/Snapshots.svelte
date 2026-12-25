@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import Icon from './Icon.svelte';
   import Empty from './Empty.svelte';
   import { snapCreate, snapList, type GuestSnapshot, type Machine } from './api.ts';
@@ -34,12 +35,12 @@
   function create() {
     const target = { serverId, vmid };
     const name = snapName(new Date(), list?.map((x) => x.name));
-    void track('Snapshot', [target], () => snapCreate([target], name));
+    void track(t('Snapshot'), [target], () => snapCreate([target], name));
   }
 </script>
 
 <button class="btn sm" disabled={!manageable(machine, 'snapshot')} onclick={create}>
-  <Icon name="snap" size={16} />Zrób snapshot
+  <Icon name="snap" size={16} />{t('Zrób snapshot')}
 </button>
 <Lack {machine} actions={['snapshot', 'rollback']} />
 {#if error}<p class="err" role="alert">{error}</p>{/if}
@@ -48,13 +49,13 @@
     <span>
       <b>{x.name}</b>
       <small>
-        {x.time === null ? '–' : time(x.time * 1000).slice(0, 16)}{x.vmstate ? ', z RAM' : ''}
+        {x.time === null ? '–' : time(x.time * 1000).slice(0, 16)}{x.vmstate ? `, ${t('z RAM')}` : ''}
       </small>
       {#if x.description}<small>{x.description}</small>{/if}
     </span>
     <button
       class="txt"
-      aria-label="Przywróć {x.name}"
+      aria-label={t('Przywróć {name}', { name: x.name })}
       disabled={!manageable(machine, 'rollback')}
       onclick={() =>
         (ui.danger = {
@@ -62,11 +63,11 @@
           target: { serverId, vmid },
         })}
     >
-      Przywróć
+      {t('Przywróć')}
     </button>
     <button
       class="txt"
-      aria-label="Usuń {x.name}"
+      aria-label={t('Usuń {name}', { name: x.name })}
       disabled={!manageable(machine, 'snapshot')}
       onclick={() =>
         (ui.danger = {
@@ -74,13 +75,13 @@
           target: { serverId, vmid },
         })}
     >
-      Usuń
+      {t('Usuń')}
     </button>
   </div>
 {:else}
   {#if list}
-    <Empty icon="snap" text="Brak snapshotów" />
+    <Empty icon="snap" text={t('Brak snapshotów')} />
   {:else if !error}
-    <p class="note li" role="status"><span class="led w"></span>Wczytywanie…</p>
+    <p class="note li" role="status"><span class="led w"></span>{t('Wczytywanie…')}</p>
   {/if}
 {/each}

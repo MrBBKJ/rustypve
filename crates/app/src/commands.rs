@@ -32,7 +32,7 @@ type Res<T> = Result<T, CmdError>;
 async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Res<T> + Send + 'static) -> Res<T> {
     spawn_blocking(work).await.unwrap_or_else(|_| {
         Err(CmdError::Other {
-            message: "Błąd wewnętrzny".into(),
+            message: i18n::tr!("Błąd wewnętrzny", "Internal error"),
         })
     })
 }
@@ -42,7 +42,11 @@ pub async fn server_probe(core: State<'_, Arc<Core>>, address: String) -> Res<Pr
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core::probe(&address);
-        core.logged("Łączenie z serwerem", None, result)
+        core.logged(
+            i18n::pick("Łączenie z serwerem", "Connecting to server"),
+            None,
+            result,
+        )
     })
     .await
 }
@@ -52,7 +56,11 @@ pub async fn server_add(core: State<'_, Arc<Core>>, input: ServerAdd) -> Res<Ser
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.add(input);
-        core.logged("Dodawanie serwera", None, result)
+        core.logged(
+            i18n::pick("Dodawanie serwera", "Adding server"),
+            None,
+            result,
+        )
     })
     .await
 }
@@ -66,7 +74,11 @@ pub async fn server_update(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.update(&id, changes);
-        core.logged("Zmiana serwera", Some(&id), result)
+        core.logged(
+            i18n::pick("Zmiana serwera", "Editing server"),
+            Some(&id),
+            result,
+        )
     })
     .await
 }
@@ -76,7 +88,11 @@ pub async fn server_remove(core: State<'_, Arc<Core>>, id: String) -> Res<()> {
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.remove(&id);
-        core.logged("Usuwanie serwera", Some(&id), result)
+        core.logged(
+            i18n::pick("Usuwanie serwera", "Removing server"),
+            Some(&id),
+            result,
+        )
     })
     .await
 }
@@ -90,7 +106,11 @@ pub async fn server_accept_cert(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.accept_cert(&id, &fingerprint);
-        core.logged("Akceptacja certyfikatu", Some(&id), result)
+        core.logged(
+            i18n::pick("Akceptacja certyfikatu", "Accepting certificate"),
+            Some(&id),
+            result,
+        )
     })
     .await
 }
@@ -111,7 +131,11 @@ pub async fn machine_details(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.details(&server_id, vmid);
-        core.logged("Szczegóły maszyny", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Szczegóły maszyny", "Machine details"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -132,7 +156,11 @@ pub async fn machine_history(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.history(&server_id, vmid);
-        core.logged("Wykresy maszyny", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Wykresy maszyny", "Machine charts"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -147,7 +175,11 @@ pub async fn machine_set_screen(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.set_screen(&server_id, vmid, show);
-        core.logged("Ekran maszyny", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Ekran maszyny", "Machine screen"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -157,7 +189,11 @@ pub async fn network_list(core: State<'_, Arc<Core>>, server_id: String) -> Res<
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.network(&server_id);
-        core.logged("Sieć serwera", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Sieć serwera", "Server network"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -171,7 +207,11 @@ pub async fn confirm_prepare(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.confirm_prepare(action, targets);
-        core.logged("Potwierdzenie akcji", None, result)
+        core.logged(
+            i18n::pick("Potwierdzenie akcji", "Action confirmation"),
+            None,
+            result,
+        )
     })
     .await
 }
@@ -187,7 +227,7 @@ pub async fn machine_power(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.power(action, targets, confirm);
-        core.logged("Akcja zasilania", None, result)
+        core.logged(i18n::pick("Akcja zasilania", "Power action"), None, result)
     })
     .await
 }
@@ -202,7 +242,11 @@ pub async fn task_log(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.task_log(&server_id, &upid, start);
-        core.logged("Dziennik zadania", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Dziennik zadania", "Task log"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -223,7 +267,11 @@ pub async fn server_log(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.server_log(&server_id, &node, after.as_deref());
-        core.logged("Dziennik serwera", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Dziennik serwera", "Server log"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -237,7 +285,11 @@ pub async fn snap_list(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.snap_list(server_id.clone(), vmid);
-        core.logged("Snapshoty maszyny", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Snapshoty maszyny", "Machine snapshots"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -253,7 +305,7 @@ pub async fn snap_create(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.snap_create(targets, name, description, ram);
-        core.logged("Nowy snapshot", None, result)
+        core.logged(i18n::pick("Nowy snapshot", "New snapshot"), None, result)
     })
     .await
 }
@@ -263,7 +315,11 @@ pub async fn backup_list(core: State<'_, Arc<Core>>, server_id: String) -> Res<V
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.backup_list(server_id.clone());
-        core.logged("Lista kopii", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Lista kopii", "Backup list"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -276,7 +332,7 @@ pub async fn backup_create(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.backup_create(targets);
-        core.logged("Nowa kopia", None, result)
+        core.logged(i18n::pick("Nowa kopia", "New backup"), None, result)
     })
     .await
 }
@@ -289,7 +345,11 @@ pub async fn backup_storage_get(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.backup_storage_get(server_id.clone());
-        core.logged("Magazyn kopii", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Magazyn kopii", "Backup storage"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -303,7 +363,11 @@ pub async fn backup_storage_set(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.backup_storage_set(server_id.clone(), storage);
-        core.logged("Zmiana magazynu kopii", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Zmiana magazynu kopii", "Changing backup storage"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -317,7 +381,11 @@ pub async fn machine_config(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.machine_config(server_id.clone(), vmid);
-        core.logged("Konfiguracja maszyny", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Konfiguracja maszyny", "Machine configuration"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -334,7 +402,11 @@ pub async fn machine_configure(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.machine_configure(server_id.clone(), vmid, digest, changes, resize);
-        core.logged("Zmiana konfiguracji", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Zmiana konfiguracji", "Configuration change"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -348,7 +420,11 @@ pub async fn iso_list(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.iso_list(server_id.clone(), vmid);
-        core.logged("Obrazy ISO", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Obrazy ISO", "ISO images"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -363,7 +439,11 @@ pub async fn machine_clone(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.machine_clone(server_id.clone(), vmid, name);
-        core.logged("Klonowanie", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Klonowanie", "Cloning"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -377,7 +457,11 @@ pub async fn migrate_options(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.migrate_options(&server_id, vmid);
-        core.logged("Migracja", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Migracja", "Migration"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -391,7 +475,11 @@ pub async fn danger_prepare(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.danger_prepare(action, target);
-        core.logged("Potwierdzenie akcji", None, result)
+        core.logged(
+            i18n::pick("Potwierdzenie akcji", "Action confirmation"),
+            None,
+            result,
+        )
     })
     .await
 }
@@ -406,7 +494,11 @@ pub async fn danger_run(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.danger_run(action, target, confirm);
-        core.logged("Akcja na maszynie", None, result)
+        core.logged(
+            i18n::pick("Akcja na maszynie", "Machine action"),
+            None,
+            result,
+        )
     })
     .await
 }
@@ -416,7 +508,11 @@ pub async fn images_list(core: State<'_, Arc<Core>>, server_id: String) -> Res<I
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.images_list(&server_id);
-        core.logged("Lista obrazów", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Lista obrazów", "Image list"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -425,9 +521,12 @@ pub async fn images_list(core: State<'_, Arc<Core>>, server_id: String) -> Res<I
 fn pick(window: &WebviewWindow, kind: ImageKind) -> Option<PathBuf> {
     let (name, extensions): (_, &[&str]) = match kind {
         // GTK rozróżnia wielkość liter, a `image_name` przyjmuje też `.ISO`.
-        ImageKind::Iso => ("Obraz ISO", &["iso", "img", "ISO", "IMG"]),
+        ImageKind::Iso => (
+            i18n::pick("Obraz ISO", "ISO image"),
+            &["iso", "img", "ISO", "IMG"],
+        ),
         ImageKind::Vztmpl => (
-            "Szablon LXC",
+            i18n::pick("Szablon LXC", "LXC template"),
             &[
                 "tar", "gz", "xz", "zst", "bz2", "TAR", "GZ", "XZ", "ZST", "BZ2",
             ],
@@ -452,7 +551,11 @@ pub async fn image_upload(
     blocking(move || {
         let pick = || pick(&window, kind);
         let result = core.image_upload(&server_id, &node, &storage, kind, pick);
-        core.logged("Wgrywanie obrazu", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Wgrywanie obrazu", "Image upload"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -462,7 +565,11 @@ pub async fn image_upload_cancel(core: State<'_, Arc<Core>>, id: String) -> Res<
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.image_upload_cancel(&id);
-        core.logged("Przerywanie wgrywania", None, result)
+        core.logged(
+            i18n::pick("Przerywanie wgrywania", "Cancelling upload"),
+            None,
+            result,
+        )
     })
     .await
 }
@@ -477,7 +584,11 @@ pub async fn image_url_info(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.image_url_info(&server_id, &node, &url);
-        core.logged("Sprawdzanie adresu", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Sprawdzanie adresu", "Checking address"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -495,7 +606,11 @@ pub async fn image_from_url(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.image_from_url(&server_id, &node, &storage, &url, &filename, checksum);
-        core.logged("Pobieranie z adresu", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Pobieranie z adresu", "Download from URL"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -509,7 +624,11 @@ pub async fn template_catalog(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.template_catalog(&server_id, &node);
-        core.logged("Katalog szablonów", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Katalog szablonów", "Template catalog"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -525,7 +644,11 @@ pub async fn template_download(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.template_download(&server_id, &node, &storage, &template);
-        core.logged("Pobieranie szablonu", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Pobieranie szablonu", "Template download"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -540,7 +663,14 @@ pub async fn image_delete_prepare(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.image_delete_prepare(&server_id, &node, &volid);
-        core.logged("Potwierdzenie usunięcia obrazu", Some(&server_id), result)
+        core.logged(
+            i18n::pick(
+                "Potwierdzenie usunięcia obrazu",
+                "Image deletion confirmation",
+            ),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -556,7 +686,11 @@ pub async fn image_delete(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.image_delete(&server_id, &node, &volid, &confirm);
-        core.logged("Usuwanie obrazu", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Usuwanie obrazu", "Deleting image"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -578,7 +712,11 @@ pub async fn machine_create(
             .map_err(CmdError::from);
         let result =
             password.and_then(|password| core.machine_create(&server_id, &node, machine, password));
-        core.logged("Nowa maszyna", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Nowa maszyna", "New machine"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -590,7 +728,7 @@ pub async fn ssh_profile(core: State<'_, Arc<Core>>, target: SshTarget) -> Res<S
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.ssh_profile(target);
-        core.logged("Ustawienia SSH", None, result)
+        core.logged(i18n::pick("Ustawienia SSH", "SSH settings"), None, result)
     })
     .await
 }
@@ -604,7 +742,11 @@ pub async fn ssh_save(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.ssh_save(target, settings);
-        core.logged("Zapis ustawień SSH", None, result)
+        core.logged(
+            i18n::pick("Zapis ustawień SSH", "Saving SSH settings"),
+            None,
+            result,
+        )
     })
     .await
 }
@@ -614,7 +756,11 @@ pub async fn ssh_forget(core: State<'_, Arc<Core>>, target: SshTarget) -> Res<Ss
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.ssh_forget(target);
-        core.logged("Usuwanie danych SSH", None, result)
+        core.logged(
+            i18n::pick("Usuwanie danych SSH", "Removing SSH data"),
+            None,
+            result,
+        )
     })
     .await
 }
@@ -628,7 +774,11 @@ pub async fn ssh_update_prepare(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.ssh_update_prepare(&server_id, &node);
-        core.logged("Potwierdzenie aktualizacji", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Potwierdzenie aktualizacji", "Update confirmation"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -661,7 +811,7 @@ pub async fn ssh_open(
     blocking(move || {
         let size = Size { cols, rows };
         let result = core.ssh_open(target, run, size, sink(on_message));
-        core.logged("Połączenie SSH", None, result)
+        core.logged(i18n::pick("Połączenie SSH", "SSH connection"), None, result)
     })
     .await
 }
@@ -680,7 +830,7 @@ pub async fn console_answer(
             dialog.blocking_pick_file()?.into_path().ok()
         };
         let result = core.console_answer(&id, answer, pick);
-        core.logged("Logowanie SSH", None, result)
+        core.logged(i18n::pick("Logowanie SSH", "SSH login"), None, result)
     })
     .await
 }
@@ -758,7 +908,11 @@ pub async fn vnc_open(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.vnc_open(&server_id, vmid, sink(on_message));
-        core.logged(&format!("Konsola VNC {vmid}"), Some(&server_id), result)
+        core.logged(
+            &i18n::tr!("Konsola VNC {vmid}", "VNC console {vmid}"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -782,7 +936,7 @@ pub async fn screenshot_save(
 ) -> Res<bool> {
     let InvokeBody::Raw(png) = request.body() else {
         return Err(CmdError::Invalid {
-            message: "Nieprawidłowy obraz".into(),
+            message: i18n::tr!("Nieprawidłowy obraz", "Invalid image"),
         });
     };
     let png = png.clone();
@@ -792,11 +946,15 @@ pub async fn screenshot_save(
             let dialog = window.dialog().file().set_parent(&window);
             let dialog = dialog
                 .add_filter("PNG", &["png"])
-                .set_file_name("zrzut.png");
+                .set_file_name(i18n::pick("zrzut.png", "screenshot.png"));
             dialog.blocking_save_file()?.into_path().ok()
         };
         let result = core.screenshot_save(&png, pick);
-        core.logged("Zapis zrzutu", None, result)
+        core.logged(
+            i18n::pick("Zapis zrzutu", "Saving screenshot"),
+            None,
+            result,
+        )
     })
     .await
 }
@@ -811,7 +969,11 @@ pub async fn rdp_info(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.rdp_info(&server_id, vmid, host);
-        core.logged("Sprawdzanie RDP", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Sprawdzanie RDP", "Checking RDP"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -827,7 +989,11 @@ pub async fn rdp_open(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.rdp_open(&server_id, vmid, &host, user);
-        core.logged("Klient RDP", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Klient RDP", "RDP client"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -851,7 +1017,11 @@ pub async fn rdp_save(
             dialog.blocking_save_file()?.into_path().ok()
         };
         let result = core.rdp_save(&server_id, vmid, &host, user, pick);
-        core.logged("Zapis pliku RDP", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Zapis pliku RDP", "Saving RDP file"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -865,7 +1035,11 @@ pub async fn network_status(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.network_status(&server_id, &node);
-        core.logged("Sieć serwera", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Sieć serwera", "Server network"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -880,7 +1054,11 @@ pub async fn bridge_add(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.bridge_add(&server_id, &node, bridge);
-        core.logged("Dodawanie mostka", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Dodawanie mostka", "Adding bridge"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -895,7 +1073,11 @@ pub async fn network_prepare(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.network_prepare(&server_id, &node, action);
-        core.logged("Potwierdzenie zmian sieci", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Potwierdzenie zmian sieci", "Network changes confirmation"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -910,7 +1092,11 @@ pub async fn network_apply(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.network_apply(&server_id, &node, &confirm);
-        core.logged("Zastosowanie sieci", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Zastosowanie sieci", "Applying network"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -925,7 +1111,11 @@ pub async fn network_revert(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.network_revert(&server_id, &node, &confirm);
-        core.logged("Cofnięcie zmian sieci", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Cofnięcie zmian sieci", "Reverting network changes"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -935,7 +1125,11 @@ pub async fn job_list(core: State<'_, Arc<Core>>, server_id: String) -> Res<Back
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.job_list(&server_id);
-        core.logged("Harmonogram kopii", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Harmonogram kopii", "Backup schedule"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -949,7 +1143,11 @@ pub async fn job_create(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.job_create(&server_id, job);
-        core.logged("Dodawanie zadania kopii", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Dodawanie zadania kopii", "Adding backup job"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -965,7 +1163,11 @@ pub async fn job_update(
     let core = Arc::clone(&core);
     blocking(move || {
         let result = core.job_update(&server_id, &id, changes, keep_last);
-        core.logged("Zmiana zadania kopii", Some(&server_id), result)
+        core.logged(
+            i18n::pick("Zmiana zadania kopii", "Editing backup job"),
+            Some(&server_id),
+            result,
+        )
     })
     .await
 }
@@ -995,7 +1197,11 @@ pub async fn update_check(core: State<'_, Arc<Core>>) -> Res<UpdateStatus> {
     let core = Arc::clone(&core);
     blocking(move || {
         let result = updates::check(updates::REPOSITORY);
-        core.logged("Sprawdzanie nowej wersji", None, result)
+        core.logged(
+            i18n::pick("Sprawdzanie nowej wersji", "Checking for a new version"),
+            None,
+            result,
+        )
     })
     .await
 }
@@ -1004,4 +1210,10 @@ pub async fn update_check(core: State<'_, Arc<Core>>) -> Res<UpdateStatus> {
 #[tauri::command]
 pub async fn update_open() -> Res<()> {
     blocking(|| updates::open(updates::REPOSITORY)).await
+}
+
+/// Język komunikatów z Rusta; interfejs ustawia go przy starcie.
+#[tauri::command]
+pub fn lang_set(english: bool) {
+    i18n::set_english(english);
 }

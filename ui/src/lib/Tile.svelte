@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { doneFlash } from './flash.svelte.ts';
   import type { Machine } from './api.ts';
   import Dots from './Dots.svelte';
@@ -19,7 +20,7 @@
 <div class="tile">
   <button
     class={['scr', { plain: !isScreen(machine) }]}
-    aria-label="Otwórz {machine.name}, {osLabel(machine)}, {statusText(machine, task)}"
+    aria-label="{t('Otwórz {name}', { name: machine.name })}, {osLabel(machine)}, {statusText(machine, task)}"
     title={osLabel(machine)}
     onclick={open}
     {@attach onScreen(() => machine)}

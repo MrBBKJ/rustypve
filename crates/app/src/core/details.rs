@@ -242,7 +242,7 @@ impl Server {
                 generation: self.generation,
             }),
             _ => Err(CmdError::Unreachable {
-                message: "Serwer nie odpowiada".into(),
+                message: i18n::tr!("Serwer nie odpowiada", "Server is not responding"),
             }),
         }
     }
@@ -411,7 +411,7 @@ impl Core {
     pub(super) fn target(&self, state: &State, server_id: &str, vmid: u32) -> Res<(Target, Job)> {
         let server = &state.servers[state.index(server_id)?];
         let job = server.job(vmid).ok_or_else(|| CmdError::NotFound {
-            message: "Nie ma takiej maszyny".into(),
+            message: i18n::tr!("Nie ma takiej maszyny", "No such machine"),
         })?;
         Ok((server.target()?, job))
     }
@@ -500,10 +500,15 @@ impl Core {
             match kind {
                 None => {
                     return Err(CmdError::NotFound {
-                        message: "Nie ma takiej maszyny".into(),
+                        message: i18n::tr!("Nie ma takiej maszyny", "No such machine"),
                     });
                 }
-                Some(GuestKind::Lxc) => return Err(invalid("Kontener nie ma ekranu")),
+                Some(GuestKind::Lxc) => {
+                    return Err(invalid(i18n::pick(
+                        "Kontener nie ma ekranu",
+                        "A container has no screen",
+                    )));
+                }
                 Some(GuestKind::Qemu) => {}
             }
             let mut entries = state.entries();
@@ -526,14 +531,17 @@ impl Core {
     pub fn server_log(&self, server_id: &str, node: &str, after: Option<&str>) -> Res<Journal> {
         // Kursor wraca z interfejsu.
         if after.is_some_and(|c| c.len() > MAX_CURSOR || !c.bytes().all(|b| b.is_ascii_graphic())) {
-            return Err(invalid("Nieprawidłowy kursor"));
+            return Err(invalid(i18n::pick(
+                "Nieprawidłowy kursor",
+                "Invalid cursor",
+            )));
         }
         let target = {
             let state = lock(&self.state);
             let server = &state.servers[state.index(server_id)?];
             if !server.nodes.iter().any(|n| n.name == node) {
                 return Err(CmdError::NotFound {
-                    message: "Nie ma takiego węzła".into(),
+                    message: i18n::tr!("Nie ma takiego węzła", "No such node"),
                 });
             }
             server.target()?

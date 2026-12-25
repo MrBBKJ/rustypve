@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { doneFlash } from './flash.svelte.ts';
   import type { Machine } from './api.ts';
   import Dots from './Dots.svelte';
@@ -18,22 +19,22 @@
 </script>
 
 <div class="tw">
-  <table class="list" aria-label="Maszyny: {server}">
+  <table class="list" aria-label={t('Maszyny: {name}', { name: server })}>
     <thead>
       <tr>
         <th class="chk">
           {#if rows.length}
             <input
               type="checkbox"
-              aria-label="Zaznacz wszystkie: {server}"
+              aria-label={t('Zaznacz wszystkie: {name}', { name: server })}
               checked={picked.length === rows.length}
               indeterminate={picked.length > 0 && picked.length < rows.length}
               onchange={(e) => pickAll(e.currentTarget.checked)}
             />
           {/if}
         </th>
-        <th>Nazwa</th><th class="state">Stan</th><th class="os narrow-hide">System</th><th class="use">CPU</th><th class="use">RAM</th>
-        <th class="size wide">Dysk</th><th class="addr wide">Adres</th><th class="more"><span class="sr">Menu</span></th>
+        <th>{t('Nazwa')}</th><th class="state">{t('Stan')}</th><th class="os narrow-hide">{t('System')}</th><th class="use">CPU</th><th class="use">RAM</th>
+        <th class="size wide">{t('Dysk')}</th><th class="addr wide">{t('Adres')}</th><th class="more"><span class="sr">{t('Menu')}</span></th>
       </tr>
     </thead>
     <tbody>
@@ -44,7 +45,7 @@
             {#if !m.template}
               <input
                 type="checkbox"
-                aria-label="Zaznacz {m.name}"
+                aria-label={t('Zaznacz {name}', { name: m.name })}
                 checked={!!ui.picked[key(m.serverId, m.vmid)]}
                 onchange={(e) => (ui.picked[key(m.serverId, m.vmid)] = e.currentTarget.checked)}
               />

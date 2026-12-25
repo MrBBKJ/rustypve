@@ -80,6 +80,10 @@ const ENCODINGS: [VncEncoding; 7] = [
 
 const LOST: &str = "Połączenie z konsolą zerwane";
 
+fn lost() -> &'static str {
+    i18n::pick(LOST, "Console connection lost")
+}
+
 /// Klawiatura i mysz; współrzędne w pikselach pulpitu. Bez `Debug`: bywa w nich hasło.
 #[derive(serde::Deserialize, Clone, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
@@ -168,7 +172,10 @@ impl Session {
     pub fn input(&self, events: Vec<Input>) -> Result<(), Error> {
         let long = |e: &Input| matches!(e, Input::Text { text } if text.chars().count() > MAX_TEXT);
         if events.iter().any(long) {
-            return Err(Error::Failed("Tekst do wklejenia jest za długi".into()));
+            return Err(Error::Failed(i18n::tr!(
+                "Tekst do wklejenia jest za długi",
+                "The text to paste is too long"
+            )));
         }
         self.shared.push(events);
         self.shared.wake.notify_one();
@@ -244,15 +251,21 @@ fn failure(error: &VncError) -> Error {
         match error {
             // `General`: powód odmowy z RFB 3.8, słowami serwera.
             VncError::WrongPassword | VncError::NoPassword | VncError::General(_) => {
-                "Logowanie VNC nieudane"
+                i18n::pick("Logowanie VNC nieudane", "VNC login failed")
             }
             VncError::InvalidImageData | VncError::WrongPixelFormat => {
-                "Konsola VNC: błędne albo za duże dane obrazu (najwięcej 8,3 mln pikseli)"
+                i18n::pick(
+                    "Konsola VNC: błędne albo za duże dane obrazu (najwięcej 8,3 mln pikseli)",
+                    "VNC console: invalid or too large image data (at most 8.3 million pixels)",
+                )
             }
             VncError::IoError(_) => {
-                "Konsola VNC: serwer zamknął połączenie przy łączeniu (maszyna mogła zostać wyłączona)"
+                i18n::pick(
+                    "Konsola VNC: serwer zamknął połączenie przy łączeniu (maszyna mogła zostać wyłączona)",
+                    "VNC console: the server closed the connection while connecting (the machine may have been turned off)",
+                )
             }
-            _ => "Konsola VNC: błąd protokołu",
+            _ => i18n::pick("Konsola VNC: błąd protokołu", "VNC console: protocol error"),
         }
         .into(),
     )
@@ -282,7 +295,12 @@ async fn connect(
     };
     timeout(HANDSHAKE, start)
         .await
-        .map_err(|_| Error::Failed("Konsola VNC: serwer nie odpowiada".into()))?
+        .map_err(|_| {
+            Error::Failed(i18n::tr!(
+                "Konsola VNC: serwer nie odpowiada",
+                "VNC console: server is not responding"
+            ))
+        })?
         .map_err(|e| failure(&e))
 }
 
@@ -343,16 +361,19 @@ async fn run(proxy: ConsoleProxy, shared: &Shared, sink: &Sink) -> Result<(), Er
                 Ok(VncEvent::ExtendedKeys) => keys.extended = true,
                 // Schowka serwera nie bierzemy.
                 Ok(VncEvent::CutText(..)) => {}
-                Ok(VncEvent::Error(_)) => break LOST,
+                Ok(VncEvent::Error(_)) => break lost(),
                 Ok(event) => {
                     changed = true;
                     match screen.apply(event) {
                         Ok(true) => input.push_back(X11Event::FullRefresh),
                         Ok(false) => {}
-                        Err(_) => break "Konsola VNC: błędne dane obrazu",
+                        Err(_) => break i18n::pick(
+                            "Konsola VNC: błędne dane obrazu",
+                            "VNC console: invalid image data",
+                        ),
                     }
                 }
-                Err(_) => break LOST,
+                Err(_) => break lost(),
             },
             () = sleep_until(type_at), if !typing.is_empty() => {
                 input.extend(typing.pop_front());
@@ -376,7 +397,7 @@ async fn run(proxy: ConsoleProxy, shared: &Shared, sink: &Sink) -> Result<(), Er
         while let Some(event) = input.pop_front() {
             match timeout(STUCK, client.input(event)).await {
                 Ok(Ok(())) => {}
-                _ => break 'session LOST,
+                _ => break 'session lost(),
             }
         }
     };

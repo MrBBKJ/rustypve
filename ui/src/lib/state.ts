@@ -1,4 +1,5 @@
-// Stan z migawki, zdarzeń i odpowiedzi komend. Bez run i importów w czasie działania: testuje go `node --test`.
+// Stan z migawki, zdarzeń i odpowiedzi komend. Bez run i ciężkich importów w czasie działania: testuje go `node --test`.
+import { lang, locale, t } from './i18n.ts';
 import type {
   Backup,
   BackupStorage,
@@ -159,7 +160,7 @@ export function prunePicked(s: State, picked: Record<string, boolean>) {
   for (const k of Object.keys(picked)) if (!s.machines[k]) delete picked[k];
 }
 
-const collator = new Intl.Collator('pl', { numeric: true });
+const collator = new Intl.Collator(locale, { numeric: true });
 export const byName = (a: Machine, b: Machine) =>
   collator.compare(a.name, b.name) || a.vmid - b.vmid;
 
@@ -230,7 +231,7 @@ export const hasConsole = (m: Machine) => m.status === 'running' && !m.template;
 export const connectLabel = (m: Machine) =>
   m.status !== 'running' || m.paused || m.template
     ? null
-    : `Połącz przez ${isWindows(m) ? 'RDP' : 'SSH'}`;
+    : t('Połącz przez {how}', { how: isWindows(m) ? 'RDP' : 'SSH' });
 
 /** Jak `pve::is_windows`. */
 export const isWindows = (m: Machine) => m.ostype?.startsWith('w') ?? false;
@@ -241,18 +242,23 @@ export function osLabel(m: Machine) {
   if (m.ostype === 'l26' || m.ostype === 'l24') return 'Linux';
   if (m.ostype === 'solaris') return 'Solaris';
   if (m.kind === 'lxc') {
-    return m.ostype ? m.ostype[0].toUpperCase() + m.ostype.slice(1) : 'Kontener';
+    return m.ostype ? m.ostype[0].toUpperCase() + m.ostype.slice(1) : t('Kontener');
   }
-  return 'Maszyna wirtualna';
+  return t('Maszyna wirtualna');
 }
 
 /** `task`: typ trwającego zadania tej maszyny (z `working`). */
 export function statusText(m: Machine, task?: string) {
-  if (m.lock) return `Zajęta: ${m.lock}`;
-  if (task) return progress[task.replace(/^(qm|vz)(?!dump)/, '')] ?? `${taskName(task)} w toku`;
-  const end = m.kind === 'lxc' ? 'y' : 'a';
-  if (m.status === 'running') return m.paused ? `Wstrzyman${end}` : 'Działa';
-  return m.status === 'stopped' ? `Wyłączon${end}` : 'Nieznany';
+  if (m.lock) return t('Zajęta: {lock}', { lock: m.lock });
+  if (task) return progress[task.replace(/^(qm|vz)(?!dump)/, '')] ?? t('{task} w toku', { task: taskName(task) });
+  // Kontener to „on”, maszyna to „ona”.
+  const ct = m.kind === 'lxc';
+  if (m.status === 'running') {
+    if (!m.paused) return t('Działa');
+    return ct ? t('Wstrzymany') : t('Wstrzymana');
+  }
+  if (m.status !== 'stopped') return t('Nieznany');
+  return ct ? t('Wyłączony') : t('Wyłączona');
 }
 
 export type Filter = 'all' | 'win' | 'lin' | 'ct' | 'off' | 'tpl';
@@ -310,62 +316,62 @@ export function uniqueStorages(storages: Storage[]) {
 }
 
 const taskNames: Record<string, string> = {
-  qmstart: 'Uruchomienie',
-  qmstop: 'Zatrzymanie',
-  qmshutdown: 'Wyłączenie',
-  qmreboot: 'Restart',
-  qmreset: 'Reset',
-  qmsuspend: 'Wstrzymanie',
-  qmpause: 'Wstrzymanie',
-  qmresume: 'Wznowienie',
-  qmcreate: 'Nowa maszyna',
-  qmdestroy: 'Usunięcie maszyny',
-  qmclone: 'Klonowanie',
-  qmigrate: 'Migracja',
-  vzmigrate: 'Migracja',
-  hamigrate: 'Migracja (HA)',
-  qmsnapshot: 'Snapshot',
-  qmrollback: 'Przywrócenie snapshotu',
-  qmdelsnapshot: 'Usunięcie snapshotu',
-  qmrestore: 'Przywracanie',
-  qmtemplate: 'Zamiana na szablon',
-  qmconfig: 'Zapis konfiguracji',
-  resize: 'Powiększanie dysku',
-  vzrollback: 'Przywrócenie snapshotu',
-  vzdelsnapshot: 'Usunięcie snapshotu',
-  vzclone: 'Klonowanie',
-  vztemplate: 'Zamiana na szablon',
-  vzstart: 'Uruchomienie',
-  vzstop: 'Zatrzymanie',
-  vzshutdown: 'Wyłączenie',
-  vzreboot: 'Restart',
-  vzcreate: 'Nowy kontener',
-  vzdestroy: 'Usunięcie kontenera',
-  vzsnapshot: 'Snapshot',
-  vzrestore: 'Przywracanie',
-  vzdump: 'Kopia',
-  download: 'Pobieranie',
-  imgcopy: 'Wgrywanie',
-  imgdel: 'Usunięcie obrazu',
-  srvreload: 'Zastosowanie sieci',
-  aptupdate: 'Lista aktualizacji',
-  startall: 'Uruchomienie wszystkich',
-  stopall: 'Zatrzymanie wszystkich',
+  qmstart: t('Uruchomienie'),
+  qmstop: t('Zatrzymanie'),
+  qmshutdown: t('Wyłączenie'),
+  qmreboot: t('Restart'),
+  qmreset: t('Reset'),
+  qmsuspend: t('Wstrzymanie'),
+  qmpause: t('Wstrzymanie'),
+  qmresume: t('Wznowienie'),
+  qmcreate: t('Nowa maszyna'),
+  qmdestroy: t('Usunięcie maszyny'),
+  qmclone: t('Klonowanie'),
+  qmigrate: t('Migracja'),
+  vzmigrate: t('Migracja'),
+  hamigrate: t('Migracja (HA)'),
+  qmsnapshot: t('Snapshot'),
+  qmrollback: t('Przywrócenie snapshotu'),
+  qmdelsnapshot: t('Usunięcie snapshotu'),
+  qmrestore: t('Przywracanie'),
+  qmtemplate: t('Zamiana na szablon'),
+  qmconfig: t('Zapis konfiguracji'),
+  resize: t('Powiększanie dysku'),
+  vzrollback: t('Przywrócenie snapshotu'),
+  vzdelsnapshot: t('Usunięcie snapshotu'),
+  vzclone: t('Klonowanie'),
+  vztemplate: t('Zamiana na szablon'),
+  vzstart: t('Uruchomienie'),
+  vzstop: t('Zatrzymanie'),
+  vzshutdown: t('Wyłączenie'),
+  vzreboot: t('Restart'),
+  vzcreate: t('Nowy kontener'),
+  vzdestroy: t('Usunięcie kontenera'),
+  vzsnapshot: t('Snapshot'),
+  vzrestore: t('Przywracanie'),
+  vzdump: t('Kopia'),
+  download: t('Pobieranie'),
+  imgcopy: t('Wgrywanie'),
+  imgdel: t('Usunięcie obrazu'),
+  srvreload: t('Zastosowanie sieci'),
+  aptupdate: t('Lista aktualizacji'),
+  startall: t('Uruchomienie wszystkich'),
+  stopall: t('Zatrzymanie wszystkich'),
 };
 /** `srvreload` to też przeładowanie usług; sieć poznać po `target`. */
 export const taskName = (kind: string, target: string | null = null) =>
   kind === 'srvreload' && target !== 'networking'
-    ? 'Przeładowanie usługi'
+    ? t('Przeładowanie usługi')
     : (taskNames[kind] ?? kind);
 
 const progress: Record<string, string> = {
-  start: 'Uruchamia się',
-  stop: 'Zatrzymuje się',
-  shutdown: 'Wyłącza się',
-  reboot: 'Restartuje się',
-  suspend: 'Wstrzymuje się',
-  pause: 'Wstrzymuje się',
-  resume: 'Wznawia się',
+  start: t('Uruchamia się'),
+  stop: t('Zatrzymuje się'),
+  shutdown: t('Wyłącza się'),
+  reboot: t('Restartuje się'),
+  suspend: t('Wstrzymuje się'),
+  pause: t('Wstrzymuje się'),
+  resume: t('Wznawia się'),
 };
 
 /** Klucz maszyny → typ trwającego zadania (od najnowszego). */
@@ -382,22 +388,22 @@ export function working(tasks: State['tasks']) {
 }
 
 export const actionName: Record<PowerAction, string> = {
-  start: 'Uruchom',
-  resume: 'Wznów',
-  reboot: 'Restart',
-  shutdown: 'Wyłącz',
-  suspend: 'Wstrzymaj',
-  stop: 'Wymuś zatrzymanie',
+  start: t('Uruchom'),
+  resume: t('Wznów'),
+  reboot: t('Restart'),
+  shutdown: t('Wyłącz'),
+  suspend: t('Wstrzymaj'),
+  stop: t('Wymuś zatrzymanie'),
 };
 
 /** Nazwa w powiadomieniu. */
 export const actionLabel: Record<PowerAction, string> = {
-  start: 'Uruchomienie',
-  resume: 'Wznowienie',
-  reboot: 'Restart',
-  shutdown: 'Wyłączenie',
-  suspend: 'Wstrzymanie',
-  stop: 'Zatrzymanie',
+  start: t('Uruchomienie'),
+  resume: t('Wznowienie'),
+  reboot: t('Restart'),
+  shutdown: t('Wyłączenie'),
+  suspend: t('Wstrzymanie'),
+  stop: t('Zatrzymanie'),
 };
 
 /** Pozycje pokazywane dla maszyny; czy aktywne, mówi `can`. */
@@ -426,7 +432,7 @@ export type Pending = {
 
 /** Do powiadomienia: przy wielu maszynach sama liczba. */
 export const who = (names: string[]) =>
-  names.length > 3 ? `maszyn: ${names.length}` : names.join(', ');
+  names.length > 3 ? t('maszyn: {n}', { n: names.length }) : names.join(', ');
 
 /** Zdejmuje z `p` zakończone zadania i usunięte serwery; zwraca błędy. */
 export function settle(s: State, p: Pending) {
@@ -452,11 +458,15 @@ export function settle(s: State, p: Pending) {
 /** Sekundy po polsku, np. `3 dni`, `5 godz. 10 min`. */
 export function duration(seconds: number) {
   const days = Math.floor(seconds / 86400);
-  if (days) return days === 1 ? '1 dzień' : `${days} dni`;
+  if (days) return days === 1 ? t('1 dzień') : t('{n} dni', { n: days });
   const hours = Math.floor(seconds / 3600);
   const min = Math.floor(seconds / 60) % 60;
-  return hours ? `${hours} godz. ${min} min` : `${min} min`;
+  return hours ? t('{hours} godz. {min} min', { hours, min }) : t('{min} min', { min });
 }
+
+/** Po angielsku liczba pojedyncza. */
+export const coresText = (n: number) =>
+  lang === 'en' && n === 1 ? t('{n} rdzeń', { n }) : t('{n} rdzeni', { n });
 
 /** 0..100; 0, gdy brak całości. */
 export const percent = (part: number, whole: number) =>
@@ -470,7 +480,7 @@ export function size(bytes: number) {
     bytes /= 1024;
     i++;
   }
-  return `${bytes.toLocaleString('pl-PL', { maximumFractionDigits: 1 })} ${units[i]}`;
+  return `${bytes.toLocaleString(locale, { maximumFractionDigits: 1 })} ${units[i]}`;
 }
 
 export type Shot = {
@@ -498,52 +508,52 @@ export function parseShot(buffer: ArrayBuffer): Shot | null {
 
 /** Nazwy sprzętu po kluczu Proxmoxa bez numeru. */
 const hardwareNames: Record<string, string> = {
-  cpu: 'Typ procesora',
-  sockets: 'Gniazda',
-  cores: 'Rdzenie',
-  vcpus: 'Włączone vCPU',
-  cpulimit: 'Limit procesora',
-  cpuunits: 'Waga procesora',
-  affinity: 'Przypisane rdzenie',
+  cpu: t('Typ procesora'),
+  sockets: t('Gniazda'),
+  cores: t('Rdzenie'),
+  vcpus: t('Włączone vCPU'),
+  cpulimit: t('Limit procesora'),
+  cpuunits: t('Waga procesora'),
+  affinity: t('Przypisane rdzenie'),
   numa: 'NUMA',
-  memory: 'Pamięć',
-  balloon: 'Pamięć minimalna',
-  shares: 'Waga pamięci',
-  hugepages: 'Duże strony',
-  keephugepages: 'Zachowaj duże strony',
+  memory: t('Pamięć'),
+  balloon: t('Pamięć minimalna'),
+  shares: t('Waga pamięci'),
+  hugepages: t('Duże strony'),
+  keephugepages: t('Zachowaj duże strony'),
   swap: 'Swap',
-  arch: 'Architektura',
+  arch: t('Architektura'),
   bios: 'BIOS',
-  efidisk: 'Dysk EFI',
+  efidisk: t('Dysk EFI'),
   tpmstate: 'TPM',
-  machine: 'Typ maszyny',
-  vga: 'Grafika',
-  scsihw: 'Kontroler SCSI',
-  scsi: 'Dysk',
-  virtio: 'Dysk',
-  sata: 'Dysk',
-  ide: 'Dysk',
-  rootfs: 'Dysk',
-  mp: 'Punkt montowania',
-  virtiofs: 'Katalog',
-  unused: 'Dysk nieużywany',
-  net: 'Sieć',
+  machine: t('Typ maszyny'),
+  vga: t('Grafika'),
+  scsihw: t('Kontroler SCSI'),
+  scsi: t('Dysk'),
+  virtio: t('Dysk'),
+  sata: t('Dysk'),
+  ide: t('Dysk'),
+  rootfs: t('Dysk'),
+  mp: t('Punkt montowania'),
+  virtiofs: t('Katalog'),
+  unused: t('Dysk nieużywany'),
+  net: t('Sieć'),
   usb: 'USB',
   hostpci: 'PCI',
-  dev: 'Urządzenie',
-  serial: 'Port szeregowy',
-  parallel: 'Port równoległy',
-  audio: 'Dźwięk',
-  rng: 'Generator losowy',
+  dev: t('Urządzenie'),
+  serial: t('Port szeregowy'),
+  parallel: t('Port równoległy'),
+  audio: t('Dźwięk'),
+  rng: t('Generator losowy'),
   watchdog: 'Watchdog',
-  ivshmem: 'Pamięć współdzielona',
+  ivshmem: t('Pamięć współdzielona'),
   smbios: 'SMBIOS',
 };
 const hardwareDefaults: Record<string, string> = {
   cpu: 'kvm64',
   bios: 'SeaBIOS',
   machine: 'i440fx',
-  vga: 'standardowa',
+  vga: t('standardowa'),
   scsihw: 'LSI 53C895A',
 };
 
@@ -555,14 +565,14 @@ export function hardwareRow({ key, value }: { key: string; value: string }): [st
   parts[0] = parts[0].replace(/^(file|volume|host)=/, '');
   if (parts.includes('media=cdrom')) {
     parts = parts.filter((p) => p !== 'media=cdrom');
-    name = /cloudinit/.test(parts[0]) ? 'Cloud-init' : 'Napęd CD';
-    if (parts[0] === 'none') parts[0] = 'Pusty';
+    name = /cloudinit/.test(parts[0]) ? 'Cloud-init' : t('Napęd CD');
+    if (parts[0] === 'none') parts[0] = t('Pusty');
   }
   let text = parts.join(', ');
-  if (!value) text = kind in hardwareDefaults ? `Domyślnie ${hardwareDefaults[kind]}` : '–';
+  if (!value) text = kind in hardwareDefaults ? t('Domyślnie {value}', { value: hardwareDefaults[kind] }) : '–';
   else if (['memory', 'balloon', 'swap'].includes(key) && /^\d+$/.test(value)) {
     text = size(Number(value) * 1024 ** 2);
-  } else if (['numa', 'keephugepages'].includes(key)) text = value === '1' ? 'Włączone' : 'Wyłączone';
+  } else if (['numa', 'keephugepages'].includes(key)) text = value === '1' ? t('Włączone') : t('Wyłączone');
   // `rootfs` też z kluczem, jak inne dyski.
   return [name ? (number || kind === 'rootfs' ? `${name} ${key}` : name) : key, text];
 }
@@ -600,9 +610,9 @@ export function addLog(list: LogEntry[], add: LogEntry[]) {
 }
 
 export const levelName: Record<LogEntry['level'], string> = {
-  info: 'Informacja',
-  warn: 'Ostrzeżenie',
-  error: 'Błąd',
+  info: t('Informacja'),
+  warn: t('Ostrzeżenie'),
+  error: t('Błąd'),
 };
 const rank: Record<LogEntry['level'], number> = { info: 0, warn: 1, error: 2 };
 
@@ -643,7 +653,7 @@ export const finished = (tasks: Task[], want: (t: Task) => boolean) =>
 /** `reczny-RRRRMMDD-GGMM`; zajęta nazwa dostaje numer. */
 export function snapName(date: Date, taken: string[] = []) {
   const day = `${date.getFullYear()}${two(date.getMonth() + 1)}${two(date.getDate())}`;
-  const base = `reczny-${day}-${two(date.getHours())}${two(date.getMinutes())}`;
+  const base = `${t('reczny')}-${day}-${two(date.getHours())}${two(date.getMinutes())}`;
   let name = base;
   for (let i = 2; taken.includes(name); i++) name = `${base}-${i}`;
   return name;
@@ -657,7 +667,7 @@ export function cloneName(name: string) {
     .replace(/[^A-Za-z0-9-]+/g, '-')
     .slice(0, 58)
     .replace(/^-+|-+$/g, '');
-  return base ? `${base}-klon` : 'klon';
+  return base ? `${base}-${t('klon')}` : t('klon');
 }
 
 /** Tylko pola dotknięte w szkicu. */
@@ -811,7 +821,7 @@ export const systems: {
   { id: 'server', name: 'Windows Server', cores: 4, memory: 8, disk: 100, iso: /server[ _.-]*20\d\d/i },
   { id: 'debian', name: 'Debian', cores: 2, memory: 2, disk: 20, iso: /debian/i },
   { id: 'ubuntu', name: 'Ubuntu', cores: 2, memory: 4, disk: 30, iso: /ubuntu/i },
-  { id: 'lxc', name: 'Kontener LXC', cores: 1, memory: 1, disk: 8, iso: /debian/i },
+  { id: 'lxc', name: t('Kontener LXC'), cores: 1, memory: 1, disk: 8, iso: /debian/i },
 ];
 export const windowsSystem = (id: SystemId) => id === 'win11' || id === 'server';
 
@@ -994,16 +1004,16 @@ export const needsConfirm = (job: BackupJob | null, sent: BackupJobInput | Backu
     : sent.keepLast != null;
 
 export const modeName: Record<BackupMode, string> = {
-  snapshot: 'Migawka',
-  suspend: 'Wstrzymanie',
-  stop: 'Zatrzymanie',
+  snapshot: t('Migawka'),
+  suspend: t('Wstrzymanie'),
+  stop: t('Zatrzymanie'),
 };
 
 export function selectionText(s: JobSelection | null, name: (vmid: number) => string) {
   if (!s) return '–';
-  if (s.kind === 'pool') return `Pula ${s.pool}`;
+  if (s.kind === 'pool') return t('Pula {pool}', { pool: s.pool });
   if (s.kind === 'vmids') return s.vmids.map(name).join(', ');
-  return s.exclude.length ? `Wszystkie bez: ${s.exclude.map(name).join(', ')}` : 'Wszystkie';
+  return s.exclude.length ? t('Wszystkie bez: {list}', { list: s.exclude.map(name).join(', ') }) : t('Wszystkie');
 }
 
 // Uprawnienia tokenu i komendy do Shella węzła.

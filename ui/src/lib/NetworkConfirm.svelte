@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { onMount, untrack } from 'svelte';
   import {
     networkApply,
@@ -21,7 +22,7 @@
 
   const { serverId, node, action } = untrack(() => request);
   const apply = action === 'apply';
-  const label = apply ? 'Zastosowanie sieci' : 'Cofnięcie zmian sieci';
+  const label = apply ? t('Zastosowanie sieci') : t('Cofnięcie zmian sieci');
 
   let data = $state.raw<NetworkConfirmation | null>(null);
   let busy = $state(false);
@@ -54,13 +55,13 @@
         // O wyniku mówi zadanie; po nim odczyt od nowa.
         void trackJob(label, node, serverId, async () => upid);
         void taskEnded(serverId, upid).then(() => networkTouched.n++);
-      } else if (apply) notify(`${label}, ${node}: wynik nieznany`, 'bad');
-      else notify(`Zmiany sieci cofnięte: ${node}`, 'ok');
+      } else if (apply) notify(t('{what}: wynik nieznany', { what: `${label}, ${node}` }), 'bad');
+      else notify(t('Zmiany sieci cofnięte: {node}', { node }), 'ok');
       networkTouched.n++;
     } catch (e) {
       if ((e as CmdError).kind === 'unreachable') {
         onclose();
-        notify(`${label}, ${node}: wynik nieznany`, 'bad');
+        notify(t('{what}: wynik nieznany', { what: `${label}, ${node}` }), 'bad');
         networkTouched.n++;
         return;
       }
@@ -72,20 +73,20 @@
   }
 </script>
 
-<Dialog title={apply ? 'Zastosować zmiany sieci?' : 'Cofnąć zmiany sieci?'} {busy} {onclose}>
+<Dialog title={apply ? t('Zastosować zmiany sieci?') : t('Cofnąć zmiany sieci?')} {busy} {onclose}>
   {#if error}<p class="err" role="alert">{error}</p>{/if}
   {#if data}
     <p><b>{data.serverName}</b>, {data.node}</p>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <pre class="diff" tabindex="0" aria-label="Zmiany">{data.changes.join('\n')}</pre>
+    <pre class="diff" tabindex="0" aria-label={t('Zmiany')}>{data.changes.join('\n')}</pre>
   {:else if !error}
-    <p class="note" role="status"><span class="led w"></span>Wczytywanie…</p>
+    <p class="note" role="status"><span class="led w"></span>{t('Wczytywanie…')}</p>
   {/if}
   <div class="ft">
     <!-- svelte-ignore a11y_autofocus -->
-    <button class="btn" autofocus disabled={busy} onclick={onclose}>Anuluj</button>
+    <button class="btn" autofocus disabled={busy} onclick={onclose}>{t('Anuluj')}</button>
     <button class="btn d" disabled={!data || busy} onclick={yes}>
-      {apply ? 'Zastosuj' : 'Cofnij'}
+      {apply ? t('Zastosuj') : t('Cofnij')}
     </button>
   </div>
 </Dialog>

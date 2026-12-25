@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import type { ComponentProps } from 'svelte';
   import Plot from './Plot.svelte';
 
@@ -7,6 +8,6 @@
 </script>
 
 <div class="ch">
-  <div><span>{label}, ostatnia godzina</span><b>{now}</b></div>
-  <Plot {...plot} label="{label} teraz {now}" />
+  <div><span>{t('{label}, ostatnia godzina', { label })}</span><b>{now}</b></div>
+  <Plot {...plot} label={t('{label} teraz {now}', { label, now })} />
 </div>

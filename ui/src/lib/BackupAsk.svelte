@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { backupStorageSet } from './api.ts';
   import Dialog from './Dialog.svelte';
   import { app, message, runBackup, type BackupAsk } from './store.svelte.ts';
@@ -28,7 +29,7 @@
   }
 </script>
 
-<Dialog title="Magazyn kopii" narrow {busy} {onclose}>
+<Dialog title={t('Magazyn kopii')} narrow {busy} {onclose}>
   <form onsubmit={submit}>
     {#each request.servers as s (s.serverId)}
       <label class="f">
@@ -43,8 +44,8 @@
     {#if error}<p class="err" role="alert">{error}</p>{/if}
     <div class="ft">
       <!-- svelte-ignore a11y_autofocus -->
-      <button type="button" class="btn" autofocus disabled={busy} onclick={onclose}>Anuluj</button>
-      <button class="btn y" disabled={!ready || busy}>Zrób kopię</button>
+      <button type="button" class="btn" autofocus disabled={busy} onclick={onclose}>{t('Anuluj')}</button>
+      <button class="btn y" disabled={!ready || busy}>{t('Zrób kopię')}</button>
     </div>
   </form>
 </Dialog>

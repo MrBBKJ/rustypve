@@ -1,19 +1,20 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { entering, slider } from './motion.svelte.ts';
   import AppLog from './AppLog.svelte';
   import ServerLog from './ServerLog.svelte';
   import { ui } from './store.svelte.ts';
 
   const tabs = [
-    ['server', 'Serwer'],
-    ['app', 'Aplikacja'],
+    ['server', t('Serwer')],
+    ['app', t('Aplikacja')],
   ] as const;
 </script>
 
 <div class="page">
-  <div class="head"><h1>Logi</h1></div>
+  <div class="head"><h1>{t('Logi')}</h1></div>
   <div class="tools">
-    <div class="seg" role="group" aria-label="Rodzaj logu" {@attach slider}>
+    <div class="seg" role="group" aria-label={t('Rodzaj logu')} {@attach slider}>
       {#each tabs as [id, label] (id)}
         <button aria-pressed={ui.logTab === id} onclick={() => (ui.logTab = id)}>{label}</button>
       {/each}

@@ -660,9 +660,10 @@ dependencies = [
 
 [[package]]
 name = "console"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "futures-util",
+ "i18n",
  "pve",
  "russh",
  "serde",
@@ -2048,6 +2049,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "i18n"
+version = "0.1.1"
+
+[[package]]
 name = "ico"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3427,9 +3432,10 @@ dependencies = [
 
 [[package]]
 name = "pve"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "flate2",
+ "i18n",
  "rustls",
  "serde",
  "serde_json",
@@ -6488,9 +6494,10 @@ dependencies = [
 
 [[package]]
 name = "zygzak"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "console",
+ "i18n",
  "keyring",
  "pve",
  "ring",

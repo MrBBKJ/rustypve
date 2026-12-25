@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './i18n.ts';
   import { entering, slider } from './motion.svelte.ts';
   import { untrack } from 'svelte';
   import { doneFlash } from './flash.svelte.ts';
@@ -62,11 +63,11 @@
 
   type Tab = 'stan' | 'sprzet' | 'snap' | 'kopie' | 'opcje';
   const tabs: [Tab, string][] = [
-    ['stan', 'Stan'],
-    ['sprzet', 'Sprzęt'],
-    ['snap', 'Snapshoty'],
-    ['kopie', 'Kopie'],
-    ['opcje', 'Opcje'],
+    ['stan', t('Stan')],
+    ['sprzet', t('Sprzęt')],
+    ['snap', t('Snapshoty')],
+    ['kopie', t('Kopie')],
+    ['opcje', t('Opcje')],
   ];
   let tab = $state<Tab>('stan');
 
@@ -128,33 +129,33 @@
   const cpu = $derived(history.map((p) => (p.cpu === null ? null : p.cpu * 100)));
   const mem = $derived(history.map((p) => p.mem));
   const ips = $derived(details?.agent?.ips.length ? details.agent.ips : machine.ips);
-  const yes = (v: boolean) => (v ? 'Włączony' : 'Wyłączony');
+  const yes = (v: boolean) => (v ? t('Włączony') : t('Wyłączony'));
 
   /** Grupy: stan, sprzęt, miejsce, opcje. */
   const groups = $derived.by(() => {
     const c = details?.config;
     type Row = [string, string];
     const state: Row[] = [
-      ['Adres', ips.join(', ') || '–'],
-      ['Działa od', running ? duration(machine.uptime) : '–'],
-      ['System', details?.agent?.osName ?? osLabel(machine)],
+      [t('Adres'), ips.join(', ') || '–'],
+      [t('Działa od'), running ? duration(machine.uptime) : '–'],
+      [t('System'), details?.agent?.osName ?? osLabel(machine)],
     ];
     const hardware: Row[] = [
-      ['Procesor', `${machine.cpus} vCPU`],
-      ['Pamięć', size(machine.maxmem)],
-      ['Dysk', size(machine.maxdisk)],
+      [t('Procesor'), `${machine.cpus} vCPU`],
+      [t('Pamięć'), size(machine.maxmem)],
+      [t('Dysk'), size(machine.maxdisk)],
     ];
     const place: Row[] = [
-      ['Numer', String(machine.vmid)],
-      ['Serwer', server?.name ?? ''],
-      ['Węzeł', machine.node],
+      [t('Numer'), String(machine.vmid)],
+      [t('Serwer'), server?.name ?? ''],
+      [t('Węzeł'), machine.node],
     ];
     if (!c) return [state, hardware, place];
     const options: Row[] = [];
     if (machine.kind === 'qemu') {
-      options.push(['Agent', !c.agent ? 'Wyłączony' : details?.agent ? 'Połączony' : 'Brak odpowiedzi']);
+      options.push([t('Agent'), !c.agent ? t('Wyłączony') : details?.agent ? t('Połączony') : t('Brak odpowiedzi')]);
       options.push(['TPM 2.0', yes(c.tpm)]);
-      if (c.cdrom) hardware.push(['Napęd CD', c.cdrom.volid ?? 'Pusty']);
+      if (c.cdrom) hardware.push([t('Napęd CD'), c.cdrom.volid ?? t('Pusty')]);
     }
     for (const d of c.disks) {
       hardware.push([d.key, d.size === null ? d.storage : `${d.storage}, ${size(d.size)}`]);
@@ -162,8 +163,8 @@
     for (const n of c.nets) {
       hardware.push([n.key, [n.bridge, n.mac].filter(Boolean).join(', ') || '–']);
     }
-    options.push(['Z serwerem', yes(c.onboot)]);
-    options.push(['Blokada usunięcia', yes(c.protection)]);
+    options.push([t('Z serwerem'), yes(c.onboot)]);
+    options.push([t('Blokada usunięcia'), yes(c.protection)]);
     return [state, hardware, place, options];
   });
 </script>
@@ -172,7 +173,7 @@
   <div class="main">
     <div class={{ fill: live && machine.kind === 'lxc' }}>
       <div class="mh" inert={big} {@attach doneFlash(() => !!machine.lock || !!taskOf(machine))}>
-        <button class="ic" aria-label="Wróć do maszyn" onclick={closeMachine} {@attach takeFocus}>
+        <button class="ic" aria-label={t('Wróć do maszyn')} onclick={closeMachine} {@attach takeFocus}>
           <Icon name="back" />
         </button>
         <h1>{machine.name}</h1>
@@ -214,7 +215,7 @@
     </div>
   </div>
 
-  <aside class="side" aria-label="Szczegóły" inert={big}>
+  <aside class="side" aria-label={t('Szczegóły')} inert={big}>
     <div class="tabs" {@attach slider}>
       {#each tabs as [id, label] (id)}
         <button aria-pressed={tab === id} onclick={() => (tab = id)}>{label}</button>
@@ -232,7 +233,7 @@
     {:else}
       {#if error || historyError}<p class="err" role="alert">{error || historyError}</p>{/if}
       {#if !details && !error}
-        <p class="note" role="status"><span class="led w"></span>Wczytywanie…</p>
+        <p class="note" role="status"><span class="led w"></span>{t('Wczytywanie…')}</p>
       {/if}
       {#if running && history.length}
         <Chart

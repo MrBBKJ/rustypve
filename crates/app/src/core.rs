@@ -318,7 +318,7 @@ impl State {
             .iter()
             .position(|s| s.id == id)
             .ok_or_else(|| CmdError::NotFound {
-                message: "Nie ma takiego serwera".into(),
+                message: i18n::tr!("Nie ma takiego serwera", "No such server"),
             })
     }
 
@@ -330,7 +330,7 @@ impl State {
             .iter()
             .any(|s| Some(s.id.as_str()) != own && s.name.to_lowercase() == name);
         if taken {
-            return Err(invalid("Nazwa zajęta"));
+            return Err(invalid(i18n::pick("Nazwa zajęta", "Name already taken")));
         }
         Ok(())
     }
@@ -446,7 +446,11 @@ impl Core {
         core.log(
             LogLevel::Info,
             None,
-            concat!("RustyPVE ", env!("CARGO_PKG_VERSION"), " uruchomiony"),
+            &i18n::tr!(
+                "RustyPVE {} uruchomiony",
+                "RustyPVE {} started",
+                env!("CARGO_PKG_VERSION")
+            ),
         );
         if let Err(error) = core.readable() {
             core.log(LogLevel::Error, None, error.message());
@@ -504,7 +508,10 @@ impl Core {
         match &self.broken {
             None => Ok(()),
             Some(why) => Err(CmdError::Storage {
-                message: format!("Nie można odczytać pliku konfiguracji: {why}"),
+                message: i18n::tr!(
+                    "Nie można odczytać pliku konfiguracji: {why}",
+                    "Cannot read the configuration file: {why}"
+                ),
             }),
         }
     }
@@ -525,7 +532,10 @@ impl Core {
         }
         let config = Config { servers, stale };
         config::save(&self.path, &config).map_err(|e| CmdError::Storage {
-            message: format!("Nie można zapisać konfiguracji: {e}"),
+            message: i18n::tr!(
+                "Nie można zapisać konfiguracji: {e}",
+                "Cannot save the configuration: {e}"
+            ),
         })?;
         lock(&self.state).stale = config.stale;
         Ok(())
@@ -554,7 +564,10 @@ impl Core {
             self.log(
                 LogLevel::Warn,
                 None,
-                "Pęk kluczy niedostępny, token tylko w pamięci",
+                i18n::pick(
+                    "Pęk kluczy niedostępny, token tylko w pamięci",
+                    "Keyring unavailable, token kept in memory only",
+                ),
             );
             return None;
         }
@@ -601,15 +614,26 @@ impl Core {
         }
         let (level, message) = match &server.state {
             ServerState::Connecting => return,
-            ServerState::Online => (LogLevel::Info, "Połączono".into()),
-            ServerState::Offline { message, .. } => {
-                (LogLevel::Warn, format!("Brak połączenia: {message}"))
-            }
-            ServerState::Unauthorized => (LogLevel::Error, "Proxmox odrzucił token".into()),
-            ServerState::CertChanged { .. } => {
-                (LogLevel::Error, "Certyfikat serwera się zmienił".into())
-            }
-            ServerState::TokenNeeded { .. } => (LogLevel::Warn, "Potrzebny token".into()),
+            ServerState::Online => (LogLevel::Info, i18n::tr!("Połączono", "Connected")),
+            ServerState::Offline { message, .. } => (
+                LogLevel::Warn,
+                i18n::tr!("Brak połączenia: {message}", "No connection: {message}"),
+            ),
+            ServerState::Unauthorized => (
+                LogLevel::Error,
+                i18n::tr!("Proxmox odrzucił token", "Proxmox rejected the token"),
+            ),
+            ServerState::CertChanged { .. } => (
+                LogLevel::Error,
+                i18n::tr!(
+                    "Certyfikat serwera się zmienił",
+                    "Server certificate has changed"
+                ),
+            ),
+            ServerState::TokenNeeded { .. } => (
+                LogLevel::Warn,
+                i18n::tr!("Potrzebny token", "Token required"),
+            ),
         };
         self.log(level, Some(&server.name), &message);
     }
@@ -663,7 +687,11 @@ impl Core {
         let secret = self.secrets.get(&token_id);
         let missing = matches!(secret, Ok(None));
         if secret.is_err() {
-            self.log(LogLevel::Warn, None, "Pęk kluczy niedostępny");
+            self.log(
+                LogLevel::Warn,
+                None,
+                i18n::pick("Pęk kluczy niedostępny", "Keyring unavailable"),
+            );
         }
         let client = secret
             .ok()
@@ -1076,7 +1104,7 @@ impl Core {
         let info = info(&client)?;
         if !input.allow_missing && info.missing.iter().any(|m| !m.optional) {
             return Err(CmdError::MissingPermissions {
-                message: "Brakuje uprawnień".into(),
+                message: i18n::tr!("Brakuje uprawnień", "Missing permissions"),
                 missing: info.missing,
             });
         }
@@ -1106,7 +1134,7 @@ impl Core {
         self.log(
             LogLevel::Info,
             Some(&state.servers[i].name),
-            "Dodano serwer",
+            i18n::pick("Dodano serwer", "Server added"),
         );
         let event = self.publish_status(&mut state, i);
         self.spawn(&mut state, i);
@@ -1121,7 +1149,12 @@ impl Core {
                 Some((address.parse::<Address>()?, fingerprint(print)?))
             }
             (None, None) => None,
-            _ => return Err(invalid("Nowy adres wymaga odcisku i tokenu")),
+            _ => {
+                return Err(invalid(i18n::pick(
+                    "Nowy adres wymaga odcisku i tokenu",
+                    "A new address requires a fingerprint and a token",
+                )));
+            }
         };
         let (generation, old_address, old_pinned) = {
             let state = lock(&self.state);
@@ -1146,7 +1179,10 @@ impl Core {
             let server = &state.servers[i];
             if server.generation != generation {
                 return Err(CmdError::Other {
-                    message: "Serwer zmienił się w trakcie zapisu".into(),
+                    message: i18n::tr!(
+                        "Serwer zmienił się w trakcie zapisu",
+                        "The server changed while saving"
+                    ),
                 });
             }
             if let Some(name) = &new_name {
@@ -1192,7 +1228,11 @@ impl Core {
         if let Some(name) = new_name {
             server.name = name;
         }
-        self.log(LogLevel::Info, Some(&server.name), "Zmieniono serwer");
+        self.log(
+            LogLevel::Info,
+            Some(&server.name),
+            i18n::pick("Zmieniono serwer", "Server updated"),
+        );
         let Some((address, pinned, client, info)) = connection else {
             return Ok(self.publish_status(&mut state, i));
         };
@@ -1267,7 +1307,11 @@ impl Core {
         self.abort_uploads(&removed.id);
         self.close_sessions(Some(&removed.id));
         self.forget_memory(&accounts);
-        self.log(LogLevel::Info, Some(&removed.name), "Usunięto serwer");
+        self.log(
+            LogLevel::Info,
+            Some(&removed.name),
+            i18n::pick("Usunięto serwer", "Server removed"),
+        );
         self.purge(&admin, entries);
         Ok(())
     }
@@ -1288,7 +1332,12 @@ impl Core {
                     server.address.clone(),
                     Arc::clone(client),
                 ),
-                _ => return Err(invalid("Ten odcisk nie czeka na akceptację")),
+                _ => {
+                    return Err(invalid(i18n::pick(
+                        "Ten odcisk nie czeka na akceptację",
+                        "This fingerprint is not awaiting approval",
+                    )));
+                }
             }
         };
         let token = Token::parse(old.token().expose().to_owned())?;
@@ -1311,7 +1360,7 @@ impl Core {
         self.log(
             LogLevel::Info,
             Some(&server.name),
-            "Zaakceptowano nowy certyfikat",
+            i18n::pick("Zaakceptowano nowy certyfikat", "New certificate accepted"),
         );
         let event = self.publish_status(&mut state, i);
         self.spawn(&mut state, i);
@@ -1367,12 +1416,16 @@ fn name(text: &str) -> Res<String> {
             || matches!(c, '\u{061C}' | '\u{200E}' | '\u{200F}' | '\u{2028}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
     };
     if text.is_empty() || text.chars().count() > MAX_NAME || text.chars().any(hidden) {
-        return Err(invalid("Nieprawidłowa nazwa"));
+        return Err(invalid(i18n::pick("Nieprawidłowa nazwa", "Invalid name")));
     }
     Ok(text.into())
 }
 
 fn fingerprint(text: &str) -> Res<Fingerprint> {
-    text.parse()
-        .map_err(|_| invalid("Nieprawidłowy odcisk certyfikatu"))
+    text.parse().map_err(|_| {
+        invalid(i18n::pick(
+            "Nieprawidłowy odcisk certyfikatu",
+            "Invalid certificate fingerprint",
+        ))
+    })
 }
