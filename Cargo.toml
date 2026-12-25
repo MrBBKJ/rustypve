@@ -1,0 +1,42 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+# Zmieniona kopia biblioteki (vendor/vnc-rs/MUGS.md).
+exclude = ["vendor/vnc-rs"]
+
+[patch.crates-io]
+vnc-rs = { path = "vendor/vnc-rs" }
+
+[workspace.package]
+license = "GPL-3.0-only"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = true
+
+# Obraz konsoli (dekodowanie, rozpakowywanie): szybkość przed rozmiarem.
+[profile.release.package.vnc-rs]
+opt-level = 3
+
+[profile.release.package.flate2]
+opt-level = 3
+
+[profile.release.package.miniz_oxide]
+opt-level = 3
+
+[profile.release.package.console]
+opt-level = 3
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

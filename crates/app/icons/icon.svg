@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- RustyPVE: trzy serwery, rdzewiejące od góry do dołu; krawędzie na siatce 16 px -->
+  <rect x="32" y="32"  width="448" height="128" rx="36" fill="#ee8434"/>
+  <rect x="32" y="192" width="448" height="128" rx="36" fill="#cd5a20"/>
+  <rect x="32" y="352" width="448" height="128" rx="36" fill="#a84018"/>
+  <g fill="#152040">
+    <rect x="96" y="64" width="64" height="64" rx="24"/><rect x="96" y="224" width="64" height="64" rx="24"/><rect x="96" y="384" width="64" height="64" rx="24"/>
+    <rect x="272" y="80" width="144" height="32" rx="16"/><rect x="272" y="240" width="144" height="32" rx="16"/><rect x="272" y="400" width="144" height="32" rx="16"/>
+  </g>
+</svg>

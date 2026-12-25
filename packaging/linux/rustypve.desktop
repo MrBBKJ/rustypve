@@ -1,0 +1,11 @@
+[Desktop Entry]
+Categories=Network;RemoteAccess;
+Comment={{comment}}
+Comment[pl]=Aplikacja do Proxmoxa
+Exec={{exec}}
+StartupWMClass={{exec}}
+Icon={{icon}}
+Keywords=Proxmox;VM;LXC;VNC;
+Name=RustyPVE
+Terminal=false
+Type=Application

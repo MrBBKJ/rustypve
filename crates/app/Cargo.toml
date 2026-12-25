@@ -1,0 +1,44 @@
+[package]
+name = "zygzak"
+description = "Aplikacja do Proxmoxa"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+console = { path = "../console" }
+# Domyślnie `keyring` nie ma żadnego magazynu (tylko atrapę): wszystkie trzy trzeba wymienić.
+keyring = { version = "3.6.3", features = [
+    "apple-native",
+    "windows-native",
+    "async-secret-service",
+    "async-io",
+    "crypto-rust",
+] }
+pve = { path = "../pve" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+# Podpis zapasowych adresów (`secrets.rs`); ta sama biblioteka co w TLS.
+ring = "0.17.14"
+# Sprawdzanie nowej wersji (`updates.rs`); TLS jak w `pve`.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
+# Konsole i ekrany działają w środowisku, które uruchamia Tauri.
+tokio = { version = "1.54.1", features = ["rt"] }
+ureq = { version = "3.6.0", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+uuid = { version = "1", features = ["v4"] }
+zeroize = "1.9.2"
+
+[dev-dependencies]
+console = { path = "../console", features = ["mock"] }
+tokio = { version = "1.54.1", features = ["rt-multi-thread"] }
+pve = { path = "../pve", features = ["mock"] }
+
+[lints]
+workspace = true

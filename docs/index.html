@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RustyPVE: aplikacja do serwerów Proxmox VE</title>
+<meta name="description" content="Aplikacja okienkowa do serwerów Proxmox VE na Linuksa, Windowsa i macOS: maszyny, konsola, kopie i klaster w jednym oknie.">
+<meta name="color-scheme" content="dark light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<style>
+/* Kolory i fonty jak w aplikacji (ui/src/app.css). */
+@font-face { font-family: Work; font-weight: 400; font-display: swap; src: url(fonts/WorkSans-Regular.woff2) format('woff2'); }
+@font-face { font-family: Work; font-weight: 700; font-display: swap; src: url(fonts/WorkSans-Bold.woff2) format('woff2'); }
+@font-face { font-family: Bric; font-weight: 700; font-display: swap; src: url(fonts/BricolageGrotesque-Bold.woff2) format('woff2'); }
+:root {
+  --g: #151b2b; --s: #1e2638; --r: #2a3349; --line: #3d4863; --t: #f2f4f8; --m: #aeb7ca;
+  --a: #ee8434; --ona: #152040; --link: #ffab6e; --ok: #5fdcae; --hot: #f5cd4c;
+  --sh: 0 24px 60px rgba(5, 8, 18, .6);
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --g: #e6e9f0; --s: #f5f6f9; --r: #fff; --line: #bfc5d4; --t: #152040; --m: #4a546e;
+    --link: #963a0e; --ok: #0a6b49; --hot: #745700; --sh: 0 24px 60px rgba(21, 32, 64, .22);
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--g); color: var(--t); font: 17px/1.55 Work, system-ui, sans-serif; }
+h1, h2, h3 { margin: 0; font-family: Bric, Work, sans-serif; line-height: 1.08; letter-spacing: -.015em; text-wrap: balance; }
+h2 { font-size: clamp(28px, 4vw, 40px); }
+p { margin: 0; }
+a { color: var(--link); }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 4px; }
+img { display: block; max-width: 100%; height: auto; }
+.w { width: min(1120px, 100% - 40px); margin-inline: auto; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 20px; top: 12px; z-index: 2; padding: 8px 14px; background: var(--r); }
+
+/* Góra w kolorze menu aplikacji, ciemna w obu motywach. */
+.head { background: #10152a; color: #f2f4f8; padding-bottom: clamp(120px, 24vw, 300px); }
+nav { display: flex; align-items: center; gap: 8px 26px; flex-wrap: wrap; padding: 20px 0; }
+nav a { color: #c5ccdc; text-decoration: none; padding: 6px 0; }
+nav a:hover { color: #fff; }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; font: 700 20px Bric, sans-serif; color: #fff; }
+.hero { padding-top: clamp(36px, 6vw, 80px); max-width: 780px; }
+h1 { font-size: clamp(38px, 7vw, 72px); }
+.hero p { margin-top: 20px; font-size: clamp(18px, 2.2vw, 21px); color: #c5ccdc; max-width: 34em; }
+.go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border-radius: 24px; font-weight: 700; text-decoration: none; background: #2a3349; color: #fff; }
+.btn.y { background: var(--a); color: var(--ona); }
+.btn:hover { filter: brightness(1.1); }
+.head :focus-visible { outline-color: #ffab6e; }
+.shot { border-radius: 14px; box-shadow: var(--sh); border: 1px solid var(--line); width: 100%; }
+.lead { margin-top: calc(-1 * clamp(80px, 20vw, 250px)); }
+.cap { margin-top: 12px; font-size: 14px; color: var(--m); }
+
+section { padding-top: clamp(64px, 9vw, 112px); }
+/* Funkcje jak wiersze listy maszyn. */
+.rows { margin: 28px 0 0; border-top: 1px solid var(--line); }
+.rows div { display: grid; grid-template-columns: 220px 1fr; gap: 4px 24px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.rows dt { font-weight: 700; display: flex; align-items: baseline; gap: 11px; }
+.rows dt::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); }
+.rows.no dt::before { background: none; border: 2px solid var(--m); border-radius: 2px; }
+.rows dd { margin: 0; color: var(--m); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 44px; }
+figure { margin: 0; }
+
+.token { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px 48px; align-items: start; }
+.token p { margin-top: 16px; color: var(--m); }
+.tabs { min-width: 0; }
+.tabs input { position: absolute; opacity: 0; }
+.seg { display: inline-flex; padding: 4px; border-radius: 22px; background: var(--s); }
+.seg label { padding: 7px 18px; border-radius: 18px; font-weight: 700; color: var(--m); cursor: pointer; }
+#t-view:checked ~ .seg [for=t-view], #t-full:checked ~ .seg [for=t-full] { background: var(--r); color: var(--t); }
+#t-view:focus-visible ~ .seg [for=t-view], #t-full:focus-visible ~ .seg [for=t-full] { outline: 3px solid var(--link); }
+.tabs pre { display: none; }
+#t-view:checked ~ .view, #t-full:checked ~ .full { display: block; }
+pre { margin: 14px 0 0; padding: 18px 20px; border-radius: 14px; background: #10152a; color: #e4e8f2; font: 14px/1.7 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+
+.files { width: 100%; margin-top: 28px; border-collapse: collapse; }
+.files th { text-align: left; font-weight: 700; padding: 14px 24px 14px 0; white-space: nowrap; }
+.files td { padding: 14px 0; color: var(--m); overflow-wrap: anywhere; }
+.files tr { border-bottom: 1px solid var(--line); }
+.files tr:first-child { border-top: 1px solid var(--line); }
+code { font: .9em ui-monospace, Consolas, monospace; }
+.note { margin-top: 18px; color: var(--m); max-width: 44em; }
+
+footer { margin-top: clamp(64px, 9vw, 112px); padding: 28px 0 44px; border-top: 1px solid var(--line); color: var(--m); font-size: 15px; }
+footer p + p { margin-top: 8px; }
+@media (max-width: 760px) {
+  .rows div, .pair, .token { grid-template-columns: minmax(0, 1fr); }
+  .rows dd { padding-left: 20px; }
+  .files th, .files td { display: block; padding: 0; }
+  .files th { padding-top: 12px; }
+  .files td { padding-bottom: 12px; }
+  .brand { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#tresc">Przejdź do treści</a>
+<header class="head">
+  <div class="w">
+    <nav aria-label="Główna">
+      <span class="brand"><img src="img/icon.svg" width="30" height="30" alt="">RustyPVE</span>
+      <a href="#funkcje">Funkcje</a>
+      <a href="#token">Token</a>
+      <a href="#pobierz">Pobierz</a>
+      <a href="https://github.com/MrBBKJ/rustypve">GitHub</a>
+    </nav>
+    <div class="hero">
+      <h1>Wszystkie serwery Proxmox w&nbsp;jednym oknie</h1>
+      <p>Aplikacja na Linuksa, Windowsa i macOS. Łączy się z serwerami wprost przez API, więc na Proxmoxie niczego nie instalujesz.</p>
+      <div class="go">
+        <a class="btn y" href="#pobierz">Pobierz</a>
+        <a class="btn" href="https://github.com/MrBBKJ/rustypve">Kod źródłowy</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="tresc">
+  <figure class="w lead">
+    <picture>
+      <source media="(prefers-color-scheme: light)" srcset="img/ekrany-jasny.png">
+      <img class="shot" src="img/ekrany-ciemny.png" width="1280" height="800" alt="Maszyny z trzech serwerów z podglądem ekranów, użyciem procesora i pamięci">
+    </picture>
+    <figcaption class="cap">Zrzuty pokazują dane atrapy.</figcaption>
+  </figure>
+
+  <section class="w" id="funkcje">
+    <h2>Co zrobisz w aplikacji</h2>
+    <dl class="rows">
+      <div><dt>Maszyny</dt><dd>Lista albo podgląd ekranów z wielu serwerów, filtry, szukanie Ctrl K, akcje na wielu naraz.</dd></div>
+      <div><dt>Konsola</dt><dd>Ekran maszyny i terminal kontenera przez Proxmoxa. Do tego SSH w oknie i otwieranie pulpitu zdalnego.</dd></div>
+      <div><dt>Kopie i snapshoty</dt><dd>Tworzenie, przywracanie, usuwanie i harmonogram kopii.</dd></div>
+      <div><dt>Sprzęt</dt><dd>Procesor, pamięć, powiększanie dysku, sieć, napęd CD, TPM i opcje startu.</dd></div>
+      <div><dt>Nowe maszyny</dt><dd>Z ISO lub szablonu LXC, klony i szablony. Obrazy wyślesz z komputera albo pobierze je serwer.</dd></div>
+      <div><dt>Klaster</dt><dd>Węzły w grupach i przenoszenie maszyn. Gdy główny adres milczy, aplikacja łączy się przez inny węzeł.</dd></div>
+      <div><dt>Serwer</dt><dd>Magazyny, mostki sieciowe, zadania, dzienniki i aktualizacja przez SSH.</dd></div>
+    </dl>
+    <div class="pair">
+      <figure>
+        <img class="shot" src="img/klaster-ciemny.png" width="1280" height="800" loading="lazy" alt="Klaster z trzema węzłami, maszyny pogrupowane według węzła">
+        <figcaption class="cap">Klaster</figcaption>
+      </figure>
+      <figure>
+        <img class="shot" src="img/terminal-ciemny.png" width="1280" height="800" loading="lazy" alt="Terminal kontenera, obok wykresy i sprzęt">
+        <figcaption class="cap">Terminal kontenera</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="w token" id="token">
+    <div>
+      <h2>Logowanie tokenem, nie hasłem</h2>
+      <p>Wklej komendy w powłoce węzła. Ostatnia nadaje uprawnienia tokenowi, a sekret pokaże się raz, przy jego tworzeniu.</p>
+      <p>Token leży w pęku kluczy systemu i wychodzi dopiero po zaakceptowaniu certyfikatu serwera. Bez pęku kluczy zostaje tylko w pamięci.</p>
+      <p><a href="https://github.com/MrBBKJ/rustypve#token-api">Do czego służy każde uprawnienie</a></p>
+    </div>
+    <div class="tabs">
+      <input type="radio" name="t" id="t-view" checked><input type="radio" name="t" id="t-full">
+      <div class="seg"><label for="t-view">Tylko podgląd</label><label for="t-full">Pełne, PVE 9</label></div>
+      <pre class="view">pveum user add rustypve@pve
+pveum acl modify / --users rustypve@pve --roles PVEAuditor
+pveum user token add rustypve@pve app
+pveum acl modify / --tokens 'rustypve@pve!app' --roles PVEAuditor</pre>
+      <pre class="full">pveum user add rustypve@pve
+pveum role add RustyPVE --privs "VM.Audit VM.Console VM.PowerMgmt VM.Snapshot VM.Snapshot.Rollback VM.Backup VM.Clone VM.Allocate VM.Migrate VM.Config.CPU VM.Config.Memory VM.Config.Disk VM.Config.CDROM VM.Config.Network VM.Config.Options VM.Config.HWType VM.GuestAgent.Audit Sys.Audit Sys.Syslog Sys.Modify Sys.AccessNetwork Datastore.Audit Datastore.AllocateSpace Datastore.AllocateTemplate Datastore.Allocate SDN.Audit SDN.Use"
+pveum acl modify / --users rustypve@pve --roles RustyPVE
+pveum user token add rustypve@pve app
+pveum acl modify / --tokens 'rustypve@pve!app' --roles RustyPVE</pre>
+    </div>
+  </section>
+
+  <section class="w">
+    <h2>Czego jeszcze nie sprawdzono</h2>
+    <dl class="rows no">
+      <div><dt>Prawdziwy klaster</dt><dd>Przenoszenie maszyn i zapasowe adresy działają na atrapie serwera.</dd></div>
+      <div><dt>Windows i macOS</dt><dd>Paczki powstają automatycznie, nikt ich jeszcze nie uruchamiał.</dd></div>
+    </dl>
+    <p class="note">Zmiany na ważnych maszynach wypróbuj najpierw na testowej.</p>
+  </section>
+
+  <section class="w" id="pobierz">
+    <h2>Pobierz</h2>
+    <table class="files">
+      <tr><th scope="row">Debian, Ubuntu</th><td><code>rustypve_*_amd64.deb</code></td></tr>
+      <tr><th scope="row">Fedora, openSUSE</th><td><code>rustypve-*.x86_64.rpm</code></td></tr>
+      <tr><th scope="row">Inny Linux</th><td><code>rustypve_*_amd64.AppImage</code></td></tr>
+      <tr><th scope="row">Arch Linux</th><td><code>PKGBUILD</code></td></tr>
+      <tr><th scope="row">Windows 10 i 11</th><td><code>RustyPVE_*_x64-setup.exe</code></td></tr>
+      <tr><th scope="row">macOS, Apple Silicon</th><td><code>RustyPVE_*_aarch64.dmg</code></td></tr>
+    </table>
+    <div class="go"><a class="btn y" href="https://github.com/MrBBKJ/rustypve/releases/latest">Najnowsze wydanie</a></div>
+    <p class="note">Paczki nie są podpisane, więc Windows i macOS ostrzegą przy pierwszym uruchomieniu. Interfejs jest po polsku.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="w">
+    <p>Licencja: GPL-3.0</p>
+    <p>Projekt niezależny, niezwiązany z Proxmox Server Solutions GmbH. Proxmox to znak towarowy tej firmy.</p>
+  </div>
+</footer>
+</body>
+</html>

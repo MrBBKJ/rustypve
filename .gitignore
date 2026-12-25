@@ -1,0 +1,38 @@
+# Do repozytorium trafia tylko to, co jest tu wymienione. Nowy plik w katalogu głównym trzeba dopisać.
+/*
+!/.github/
+!/crates/
+!/docs/
+!/packaging/
+!/ui/
+!/vendor/
+!/.gitignore
+!/Cargo.lock
+!/Cargo.toml
+!/CHANGELOG.md
+!/LICENSE*
+!/package.json
+!/package-lock.json
+!/README.md
+!/README.en.md
+!/SECURITY.md
+!/vite.config.ts
+
+# Wyniki budowania.
+target/
+node_modules/
+/ui/dist/
+/crates/app/gen/
+*.pkg.tar.zst
+
+# Sekrety i pliki lokalne (klucze w crates/*/src są tylko do testów).
+.env
+.env.*
+*.log
+.*/
+!/.github/
+.DS_Store
+._*
+Thumbs.db
+*.swp
+*~
